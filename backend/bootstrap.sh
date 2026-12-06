@@ -1,6 +1,8 @@
 #!/usr/bin/env sh
 set -eu
 
+APP_DIR="$(cd "$(dirname "$0")" && pwd)"
+
 log() {
   echo "[bootstrap] $*"
 }
@@ -36,7 +38,7 @@ if [ "$SKIP_REDIS_WAIT" != "1" ]; then
 fi
 
 log "Waiting for Postgres${SKIP_REDIS_WAIT:+ (SKIP_REDIS_WAIT=$SKIP_REDIS_WAIT)}"
-PYTHONPATH=/app python - <<'PY'
+PYTHONPATH="$APP_DIR" python - <<'PY'
 import os
 import socket
 import time
@@ -89,12 +91,12 @@ print("Dependencies are ready")
 PY
 
 log "Running migrations"
-PYTHONPATH=/app alembic -c /app/alembic.ini upgrade head
+PYTHONPATH="$APP_DIR" alembic -c "$APP_DIR/alembic.ini" upgrade head
 
 case "${AUTO_SEED_DB:-0}" in
   1|true|TRUE|True)
     log "Hydrating database via seed script"
-    PYTHONPATH=/app python /app/scripts/seed.py
+    PYTHONPATH="$APP_DIR" python "$APP_DIR/scripts/seed.py"
     log "Database hydration complete"
     ;;
   *)
