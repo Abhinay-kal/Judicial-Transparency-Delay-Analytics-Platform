@@ -12,8 +12,11 @@ interface Props {
   defaultFilters: Filters;
 }
 
+import { useAnalyticsFilter } from "@/components/analytics/AnalyticsFilterContext";
+
 export function AnalyticsFilter({ onChange, defaultFilters }: Props) {
   const [filters, setFilters] = useState<Filters>(defaultFilters);
+  const { filters: activeFilters, clearFilters } = useAnalyticsFilter();
 
   const handleChange = (key: keyof Filters, value: string) => {
     const newFilters = { ...filters, [key]: value };
@@ -62,6 +65,28 @@ export function AnalyticsFilter({ onChange, defaultFilters }: Props) {
           Last 12 Months
         </button>
       </div>
+      
+      {(activeFilters.selectedCourt || activeFilters.selectedCaseType) && (
+        <div className="mt-4 pt-4 border-t border-ink/10 flex items-center gap-3">
+          <span className="text-sm font-medium text-ink/60">Active Filters:</span>
+          {activeFilters.selectedCourt && (
+            <span className="inline-flex items-center rounded-full bg-ocean/10 px-2.5 py-0.5 text-xs font-medium text-ocean">
+              Court: {activeFilters.selectedCourt}
+            </span>
+          )}
+          {activeFilters.selectedCaseType && (
+            <span className="inline-flex items-center rounded-full bg-clay/10 px-2.5 py-0.5 text-xs font-medium text-clay">
+              Type: {activeFilters.selectedCaseType}
+            </span>
+          )}
+          <button 
+            onClick={clearFilters}
+            className="ml-auto text-xs text-coral hover:underline"
+          >
+            Clear All
+          </button>
+        </div>
+      )}
     </article>
   );
 }

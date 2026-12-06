@@ -19,6 +19,8 @@ PUT  /ingestion/sources/{id}/health-override — override health status
 from __future__ import annotations
 
 from typing import Any, Optional
+import fitz
+import re
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
@@ -410,4 +412,43 @@ def _run_summary(run: IngestionRun) -> dict[str, Any]:
         "volume_anomaly_detected": run.volume_anomaly_detected,
         "error_summary": run.error_summary,
         "raw_payload_location": run.raw_payload_location,
+    }
+
+# ---------------------------------------------------------------------------
+# POST /ingestion/upload-pdf
+# ---------------------------------------------------------------------------
+
+@router.post(
+    "/upload-pdf",
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload PDF for Crowdsourced OCR",
+)
+async def upload_pdf_ocr(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are allowed")
+    
+    file_bytes = await file.read()
+    
+    # Extract text using PyMuPDF
+    try:
+        doc = fitz.open(stream=file_bytes, filetype="pdf")
+        text = ""
+        for page in doc:
+            text += page.get_text()
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=f"Failed to parse PDF: {e}")
+        
+    # Example regex for CNR: 16 alphanumeric characters
+    # Assuming Indian Judiciary CNR format: 16 alphanumeric chars e.g., MHPU010000012019
+    cnr_pattern = r'[A-Z]{2}[A-Z0-9]{2}0[1-9]\d{10}'
+    found_cnrs = list(set(re.findall(cnr_pattern, text)))
+    
+    return {
+        "filename": file.filename,
+        "extracted_text_length": len(text),
+        "found_cnrs": found_cnrs,
+        "message": "PDF uploaded and processed successfully."
     }

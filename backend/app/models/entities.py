@@ -389,8 +389,10 @@ class Advocate(TimestampSoftDeleteMixin, Base):
     
     # Metadata
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    is_provisional: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
     verification_source: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    last_seen_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    first_seen: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_seen: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     metadata_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
 
     # Relationships
@@ -428,6 +430,21 @@ class CaseCounsel(TimestampSoftDeleteMixin, Base):
     advocate: Mapped["Advocate"] = relationship(back_populates="case_appearances")
 
 
+class CaseEntity(Base):
+    __tablename__ = "case_entities"
+    __table_args__ = (
+        UniqueConstraint("case_id", "entity_text", "entity_label", name="uq_case_entity"),
+        Index("idx_case_entity_label", "entity_label"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("cases.id", ondelete="CASCADE"), nullable=False, index=True)
+    entity_text: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    entity_label: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+
+    case: Mapped["Case"] = relationship(back_populates="entities")
+
 class Case(TimestampSoftDeleteMixin, Base):
     __tablename__ = "cases"
     __table_args__ = (
@@ -454,6 +471,7 @@ class Case(TimestampSoftDeleteMixin, Base):
     status: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     source_url: Mapped[str] = mapped_column(Text, nullable=False)
     source_fields: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    entities: Mapped[list["CaseEntity"]] = relationship(back_populates="case", cascade="all, delete-orphan")
     last_source_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     importance_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True, index=True)
     importance_components: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)

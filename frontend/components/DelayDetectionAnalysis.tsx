@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { API_BASE } from "@/components/api";
 
 const RiskBadge = dynamic(
   () => import("./RiskBadge").then((module) => module.RiskBadge),
@@ -36,7 +37,6 @@ interface CaseFeatureValues {
   bench_hunting_index: number;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function DelayDetectionAnalysis({ caseId }: { caseId: number }) {
   const [analysis, setAnalysis] = useState<DelayAnalysisResponse | null>(null);

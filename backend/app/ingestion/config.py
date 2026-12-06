@@ -55,7 +55,7 @@ class IngestionSettings(BaseSettings):
     ingest_retry_limit: int = 3
 
     # Base backoff in seconds for exponential retry sleep (multiplied by 2^n).
-    ingest_backoff_base_seconds: int = 60
+    ingest_backoff_base_seconds: int = 5
 
     # Fraction of new/missing keys that classifies a payload as schema-changed.
     ingest_schema_mismatch_threshold: float = 0.20
@@ -80,7 +80,7 @@ class IngestionSettings(BaseSettings):
     ingest_alert_smtp_port: int = 25
     ingest_alert_smtp_user: str = ""
     ingest_alert_smtp_password: str = ""
-    ingest_alert_smtp_from: str = "noreply@justice-tracker.local"
+    ingest_alert_smtp_from: str = "noreply@pendency.in"
     ingest_alert_smtp_tls: bool = False
 
     # Webhook URL for Slack / Teams / custom HTTP alerting.  Empty → disabled.

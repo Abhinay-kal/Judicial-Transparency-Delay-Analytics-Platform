@@ -17,6 +17,12 @@ class RawHearingPayload(BaseModel):
     hearing_date: date
     raw_bench_string: str
     raw_outcome_text: str
+    petitioner_advocate: str | None = None
+    respondent_advocate: str | None = None
+    court_name: str | None = None
+    court_level: str | None = None
+    state: str | None = None
+    source_url: str | None = None
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
 

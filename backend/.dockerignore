@@ -1,0 +1,8 @@
+__pycache__
+.venv
+.venv312
+.pytest_cache
+.git
+*.pyc
+celerybeat-schedule*
+raw_data

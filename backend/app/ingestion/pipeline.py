@@ -28,13 +28,16 @@ Usage::
 """
 from __future__ import annotations
 
+import hashlib
 import logging
+import socket
 import time
 import uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+import cloudscraper
 import requests
 from sqlalchemy.orm import Session
 
@@ -80,6 +83,52 @@ logger = logging.getLogger(__name__)
 
 _RUNNING = "RUNNING"
 
+_PERMANENT_HTTP_STATUSES = frozenset({401, 403, 404, 410})
+
+
+class RetryableFetchError(RuntimeError):
+    """Raised when a transient fetch failure should be retried asynchronously."""
+
+    def __init__(self, source_name: str, error_summary: str, http_status: int = 0) -> None:
+        super().__init__(error_summary)
+        self.source_name = source_name
+        self.error_summary = error_summary
+        self.http_status = http_status
+
+
+def _is_permanent_fetch_error(exc: requests.RequestException) -> bool:
+    """Return True for non-transient network errors (DNS failure, SSL cert error)."""
+    if isinstance(exc, requests.exceptions.SSLError):
+        return True
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        if isinstance(cur, socket.gaierror):
+            return True
+        cur = cur.__cause__ or cur.__context__
+    msg = str(exc).lower()
+    return any(
+        token in msg
+        for token in (
+            "nameresolutionerror",
+            "failed to resolve",
+            "name or service not known",
+            "nodename nor servname",
+            "certificate verify failed",
+        )
+    )
+
+
+def _build_case_uid(source_name: str, case_number: str, filing_year: int) -> str:
+    """Build a deterministic case_uid, hashing long case numbers to avoid truncation collisions."""
+    if len(case_number) <= 80:
+        prefix = case_number
+    else:
+        digest = hashlib.sha256(case_number.encode("utf-8")).hexdigest()[:12]
+        prefix = f"{case_number[:67]}#{digest}"
+    return f"{source_name}::{prefix}::{filing_year}"
+
 
 class ResilientIngestionPipeline:
     """Orchestrates all ten steps for a single source ingestion run."""
@@ -87,15 +136,26 @@ class ResilientIngestionPipeline:
     def __init__(self, db: Session, settings: IngestionSettings) -> None:
         self._db = db
         self._s = settings
-        self._http = requests.Session()
-        self._http.headers.update({"User-Agent": "JudiciaryTracker/1.0"})
+        self._http = cloudscraper.create_scraper(
+            browser={
+                'browser': 'chrome',
+                'platform': 'windows',
+                'mobile': False
+            }
+        )
         self._storage = StorageClient(base_dir=self._s.ingest_raw_storage_dir)
 
     # ------------------------------------------------------------------
     # Public entry-point
     # ------------------------------------------------------------------
 
-    def run(self, source: IngestionSource) -> IngestionRun:
+    def run(
+        self,
+        source: IngestionSource,
+        *,
+        allow_blocking_retry: bool = True,
+        attempt: int = 0,
+    ) -> IngestionRun:
         """Execute all ten steps for *source*.
 
         Returns the completed (persisted) :class:`IngestionRun` regardless
@@ -116,7 +176,12 @@ class ResilientIngestionPipeline:
         # ------------------------------------------------------------------
         # Step 2 — Fetch with retries
         # ------------------------------------------------------------------
-        content, http_status = self._fetch_with_retries(source, run)
+        content, http_status, should_retry = self._fetch_with_retries(
+            source,
+            run,
+            allow_blocking_retry=allow_blocking_retry,
+            attempt=attempt,
+        )
         run.http_status = http_status
 
         # ------------------------------------------------------------------
@@ -131,6 +196,8 @@ class ResilientIngestionPipeline:
             ).inc()
             self._record_latency(source.source_name, t0)
             self._finalise(source, run)
+            if should_retry:
+                raise RetryableFetchError(source.source_name, run.error_summary, http_status)
             return run
 
         # ------------------------------------------------------------------
@@ -155,15 +222,18 @@ class ResilientIngestionPipeline:
         self._check_volume_anomaly(source, run, len(records))
 
         # ------------------------------------------------------------------
-        # Step 7 — Store raw payload
-        # ------------------------------------------------------------------
-        raw_path = self._store_raw(source, run, content)
-        run.raw_payload_location = raw_path
-
-        # ------------------------------------------------------------------
-        # Step 8 — Upsert normalised records
+        # Step 7 — Upsert normalised records
         # ------------------------------------------------------------------
         inserted, failed = self._upsert_records(source, records, run)
+
+        # ------------------------------------------------------------------
+        # Step 8 — Store raw payload (ONLY IF FAILED, ANOMALOUS, OR SCHEMA CHANGED)
+        # ------------------------------------------------------------------
+        if schema_changed or parse_errors > 0 or failed > 0 or inserted == 0:
+            raw_path = self._store_raw(source, run, content)
+            run.raw_payload_location = raw_path
+        else:
+            run.raw_payload_location = None
 
         # ------------------------------------------------------------------
         # Step 9 — Prometheus metrics
@@ -228,40 +298,95 @@ class ResilientIngestionPipeline:
         self._db.flush()  # assign DB id without committing outer txn
         return run
 
+    def _wait_for_rate_limit(self, source_name: str) -> None:
+        """Global Redis-based token bucket to prevent DDoS bans from courts."""
+        import redis
+        from app.core.config import get_settings
+        settings = get_settings()
+        limit = settings.ingestion_rate_limit_per_minute
+        if limit <= 0:
+            return
+            
+        try:
+            r = redis.Redis.from_url(settings.redis_cache_url, decode_responses=True)
+            key = f"rate_limit:{source_name}"
+
+            while True:
+                current = r.get(key)
+                if current and int(current) >= limit:
+                    # Limit reached, sleep a bit and retry
+                    time.sleep(1)
+                    continue
+
+                # Use a pipeline to increment and set expiry atomically
+                pipe = r.pipeline()
+                pipe.incr(key)
+                if not current:
+                    pipe.expire(key, 60)
+                pipe.execute()
+                break
+        except redis.exceptions.RedisError as exc:
+            logger.warning("Redis rate-limiter unavailable for '%s', proceeding without distributed lock: %s", source_name, exc)
+
     def _fetch_with_retries(
         self,
         source: IngestionSource,
         run: IngestionRun,
-    ) -> tuple[Optional[bytes], int]:
-        """Try base_url then mirror URLs with exponential back-off."""
+        *,
+        allow_blocking_retry: bool = True,
+        attempt: int = 0,
+    ) -> tuple[Optional[bytes], int, bool]:
+        """Try base_url then mirror URLs, failing fast on permanent DNS/SSL/4xx errors."""
         urls = [source.base_url] + list(source.mirror_urls or [])
         last_status = 0
-        for attempt in range(self._s.ingest_retry_limit + 1):
-            delay = self._s.ingest_backoff_base_seconds * (2 ** attempt)
-            if attempt > 0:
+        max_attempts = self._s.ingest_retry_limit
+        attempts = range(max_attempts + 1) if allow_blocking_retry else (attempt,)
+
+        for cur_attempt in attempts:
+            if allow_blocking_retry and cur_attempt > 0:
+                delay = self._s.ingest_backoff_base_seconds * (2 ** cur_attempt)
                 logger.info(
                     "Source '%s' retry %d/%d after %ds back-off.",
                     source.source_name,
-                    attempt,
-                    self._s.ingest_retry_limit,
+                    cur_attempt,
+                    max_attempts,
                     delay,
                 )
                 time.sleep(delay)
 
-            # Rotate through available URLs on retries
-            url = urls[min(attempt, len(urls) - 1)]
+            url = urls[min(cur_attempt, len(urls) - 1)]
+            self._wait_for_rate_limit(source.source_name)
             try:
                 resp = self._http.get(url, timeout=30)
                 last_status = resp.status_code
                 if resp.status_code < 400:
-                    return resp.content, resp.status_code
+                    return resp.content, resp.status_code, False
+
                 run.error_summary = f"HTTP {resp.status_code} from {url}"
+                if resp.status_code in _PERMANENT_HTTP_STATUSES:
+                    logger.warning(
+                        "Source '%s' returned HTTP %d, failing fast.",
+                        source.source_name,
+                        resp.status_code,
+                    )
+                    return None, last_status, False
+
             except requests.RequestException as exc:
                 last_status = 0
                 run.error_summary = f"Fetch error: {exc}"
                 logger.warning("Source '%s' fetch error: %s", source.source_name, exc)
+                has_untried_mirror = cur_attempt + 1 < len(urls)
+                if _is_permanent_fetch_error(exc) and not has_untried_mirror:
+                    logger.warning(
+                        "Source '%s' hit permanent DNS/SSL error, failing fast.",
+                        source.source_name,
+                    )
+                    return None, last_status, False
 
-        return None, last_status
+            if not allow_blocking_retry:
+                return None, last_status, cur_attempt < max_attempts
+
+        return None, last_status, False
 
     def _check_schema(
         self,
@@ -417,26 +542,33 @@ class ResilientIngestionPipeline:
 
         for payload in validated_payloads:
             try:
+                # Deduce status from outcome text
+                outcome_lower = (payload.raw_outcome_text or "").lower()
+                is_disposed = any(kw in outcome_lower for kw in ["disposed", "dismissed", "allowed", "decreed", "settled", "withdrawn"])
+                derived_status = "disposed" if is_disposed else "pending"
+
                 normalized_records.append(
                     normalize_case_record(
                         {
-                            "case_uid": (
-                                f"{source.source_name}::"
-                                f"{payload.case_number}::"
-                                f"{payload.filing_year}"
+                            "case_uid": _build_case_uid(
+                                source.source_name,
+                                payload.case_number,
+                                payload.filing_year,
                             ),
                             "case_number": payload.case_number,
                             "filing_date": date(payload.filing_year, 1, 1),
                             "next_hearing_date": payload.hearing_date,
-                            "court_name": source.source_name,
-                            "court_level": "district",
-                            "state": "Unknown",
-                            "status": "pending",
-                            "source_url": source.base_url,
+                            "court_name": payload.court_name or source.source_name,
+                            "court_level": payload.court_level or "district",
+                            "state": payload.state or "Unknown",
+                            "status": derived_status,
+                            "source_url": payload.source_url or source.base_url,
                             "source_fields": {
                                 "raw_bench_string": payload.raw_bench_string,
                                 "raw_outcome_text": payload.raw_outcome_text,
                                 "ingestion_run_id": run.run_id,
+                                "petitioner_advocate": payload.petitioner_advocate,
+                                "respondent_advocate": payload.respondent_advocate,
                             },
                         }
                     )
@@ -453,12 +585,24 @@ class ResilientIngestionPipeline:
         if not normalized_records:
             return 0, failed
 
+        # Deduplicate records on both unique constraints before bulk upsert
+        # so a single statement never conflicts twice on (case_number, filing_year) or case_uid.
+        unique_records: dict[tuple[str, int], dict] = {}
+        seen_uids: set[str] = set()
+        for rec in normalized_records:
+            key = (rec["case_number"], rec["filing_year"])
+            uid = rec["case_uid"]
+            if key in unique_records or uid in seen_uids:
+                continue
+            unique_records[key] = rec
+            seen_uids.add(uid)
+        deduped_records = list(unique_records.values())
+
         try:
             with self._db.begin_nested():
-                inserted = upsert_cases_from_normalized_bulk(self._db, normalized_records)
+                inserted = upsert_cases_from_normalized_bulk(self._db, deduped_records)
             return inserted, failed
         except Exception as exc:
-            self._db.rollback()
             if is_connection_loss_error(exc):
                 logger.exception(
                     "Bulk upsert failed due to database connection loss for '%s': %s",

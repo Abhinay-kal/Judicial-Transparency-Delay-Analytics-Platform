@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { StatCard } from "@/components/StatCard";
+import { API_BASE } from "@/components/api";
 
 interface SummaryResponse {
   total_cases: number;
@@ -11,7 +12,6 @@ interface SummaryResponse {
   };
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function CaseSummaryCard() {
   const [data, setData] = useState<SummaryResponse | null>(null);

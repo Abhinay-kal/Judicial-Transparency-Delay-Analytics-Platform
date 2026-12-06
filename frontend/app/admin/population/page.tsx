@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { API_BASE } from "@/components/api";
 
 type PopulationRunItem = {
   run_id: string;
@@ -36,7 +37,6 @@ type PopulationRunDetail = {
   sources: PopulationSourceItem[];
 };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 const ACTIVE_STATUSES = new Set(["QUEUED", "RUNNING"]);
 
 export default function AdminPopulationPage() {

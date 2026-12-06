@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { API_BASE } from "@/components/api";
 
 interface DisposalData {
   status: string;
   count: number;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function DisposalStatusChart() {
   const [data, setData] = useState<DisposalData[]>([]);

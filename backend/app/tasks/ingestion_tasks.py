@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 @celery_app.task(
     name="app.tasks.ingestion_tasks.run_single_source",
     bind=True,
-    max_retries=0,  # retries are handled inside ResilientIngestionPipeline
+    max_retries=5,
     acks_late=True,
 )
 def run_single_source(self, source_id: int) -> dict:
@@ -38,7 +38,7 @@ def run_single_source(self, source_id: int) -> dict:
     """
     from app.ingestion.config import get_ingestion_settings
     from app.ingestion.models import IngestionSource
-    from app.ingestion.pipeline import ResilientIngestionPipeline
+    from app.ingestion.pipeline import ResilientIngestionPipeline, RetryableFetchError
 
     db = SessionLocal()
     try:
@@ -49,7 +49,20 @@ def run_single_source(self, source_id: int) -> dict:
 
         settings = get_ingestion_settings()
         pipeline = ResilientIngestionPipeline(db, settings)
-        run = pipeline.run(source)
+        attempt = int(getattr(self.request, "retries", 0) or 0)
+        try:
+            run = pipeline.run(source, allow_blocking_retry=False, attempt=attempt)
+        except RetryableFetchError as exc:
+            delay = settings.ingest_backoff_base_seconds * (2 ** (attempt + 1))
+            logger.info(
+                "Source '%s' scheduling non-blocking retry %d/%d in %ds (%s).",
+                exc.source_name,
+                attempt + 1,
+                settings.ingest_retry_limit,
+                delay,
+                exc.error_summary,
+            )
+            raise self.retry(exc=exc, countdown=delay, max_retries=settings.ingest_retry_limit)
         return {
             "run_id": run.run_id,
             "source": source.source_name,

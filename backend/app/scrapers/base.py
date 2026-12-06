@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import cloudscraper
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -35,7 +36,9 @@ class BaseScraper:
     source_name: str = "base"
 
     def __init__(self) -> None:
-        self.session = requests.Session()
+        self.session = cloudscraper.create_scraper(
+            browser={"browser": "chrome", "platform": "windows", "mobile": False}
+        )
         retries = Retry(
             total=settings.scraper_max_retries,
             backoff_factor=1,
@@ -48,9 +51,8 @@ class BaseScraper:
     def fetch_url(self, url: str) -> ScrapeResult:
         """Fetch URL and persist raw response for auditability."""
 
-        headers = {"User-Agent": settings.scraper_user_agent}
         try:
-            response = self.session.get(url, headers=headers, timeout=settings.scraper_timeout_seconds)
+            response = self.session.get(url, timeout=settings.scraper_timeout_seconds)
             response.raise_for_status()
         except Exception:
             SCRAPER_FETCH_TOTAL.labels(source=self.source_name, result="failed").inc()

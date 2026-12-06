@@ -361,7 +361,7 @@ class CaseAnalysisService:
         
         adjourned_hearings = self.db.query(func.count(Hearing.id)).filter(
             Hearing.is_deleted.is_(False),
-            Hearing.outcome == 'ADJOURNED'
+            Hearing.outcome_type == 'ADJOURNED'
         ).scalar() or 0
         
         adjournment_rate = round((adjourned_hearings / total_hearings * 100), 2) if total_hearings > 0 else 0
@@ -370,4 +370,154 @@ class CaseAnalysisService:
             'total_hearings': total_hearings,
             'adjourned_hearings': adjourned_hearings,
             'adjournment_rate': adjournment_rate
+        }
+
+    def get_network_graph_data(self, limit: int = 50) -> Dict[str, Any]:
+        """Get real network graph data linking Advocates and Judges."""
+        from app.models import CaseCounsel, Advocate, JudgeAssignment
+        
+        # We need to find how many times an advocate appeared in a hearing presided over by a judge.
+        # This is a complex join: Advocate -> CaseCounsel -> Case -> Hearing -> JudgeAssignment -> JudgeRegistry
+        # To simplify and keep it performant, we can use the denormalized data or a direct approach if available,
+        # but let's query the relationships explicitly.
+        
+        results = self.db.query(
+            Advocate.id.label('advocate_id'),
+            Advocate.full_name.label('advocate_name'),
+            Judge.id.label('judge_id'),
+            Judge.name.label('judge_name'),
+            func.count(Hearing.id).label('appearances')
+        ).select_from(Hearing)\
+         .join(Judge, Hearing.judge_id == Judge.id)\
+         .join(Case, Hearing.case_id == Case.id)\
+         .join(CaseCounsel, CaseCounsel.case_id == Case.id)\
+         .join(Advocate, CaseCounsel.advocate_id == Advocate.id)\
+         .filter(
+            Hearing.is_deleted.is_(False),
+            Judge.is_deleted.is_(False),
+            Case.is_deleted.is_(False),
+            CaseCounsel.is_deleted.is_(False),
+            Advocate.is_deleted.is_(False)
+         ).group_by(
+            Advocate.id, Advocate.full_name, Judge.id, Judge.name
+         ).order_by(
+            func.count(Hearing.id).desc()
+         ).limit(limit).all()
+
+        nodes_dict = {}
+        links = []
+        
+        for adv_id, adv_name, judge_id, judge_name, count in results:
+            # Format nodes
+            a_node_id = f"A{adv_id}"
+            j_node_id = f"J{judge_id}"
+            
+            if a_node_id not in nodes_dict:
+                nodes_dict[a_node_id] = {"id": a_node_id, "group": "advocate", "label": adv_name}
+            if j_node_id not in nodes_dict:
+                nodes_dict[j_node_id] = {"id": j_node_id, "group": "judge", "label": judge_name}
+                
+            # Format links
+            links.append({
+                "source": a_node_id,
+                "target": j_node_id,
+                "value": count
+            })
+            
+        return {
+            "nodes": list(nodes_dict.values()),
+            "links": links
+        }
+        
+    def get_judge_stats(self, judge_id_str: str) -> Dict[str, Any]:
+        """Calculate statistics for a specific judge."""
+        try:
+            # parse out the actual DB ID, dropping the 'J' prefix if it exists
+            j_id = int(judge_id_str.replace("J", ""))
+        except ValueError:
+            return {"error": "Invalid judge ID format"}
+            
+        judge = self.db.query(Judge).filter(Judge.id == j_id, Judge.is_deleted.is_(False)).first()
+        if not judge:
+            return {"error": "Judge not found"}
+            
+        total_hearings = self.db.query(func.count(Hearing.id)).filter(
+            Hearing.judge_id == j_id,
+            Hearing.is_deleted.is_(False)
+        ).scalar() or 0
+        
+        adjourned_hearings = self.db.query(func.count(Hearing.id)).filter(
+            Hearing.judge_id == j_id,
+            Hearing.outcome_type == 'ADJOURNED',
+            Hearing.is_deleted.is_(False)
+        ).scalar() or 0
+        
+        total_cases_handled = self.db.query(func.count(func.distinct(Hearing.case_id))).filter(
+            Hearing.judge_id == j_id,
+            Hearing.is_deleted.is_(False)
+        ).scalar() or 0
+        
+        pending_cases = self.db.query(func.count(func.distinct(Hearing.case_id))).join(
+            Case, Hearing.case_id == Case.id
+        ).filter(
+            Hearing.judge_id == j_id,
+            Hearing.is_deleted.is_(False),
+            Case.status != 'disposed',
+            Case.is_deleted.is_(False)
+        ).scalar() or 0
+
+        adjournment_rate = round((adjourned_hearings / total_hearings) if total_hearings > 0 else 0, 2)
+        
+        return {
+            "name": judge.name,
+            "total_cases": total_cases_handled,
+            "adjournment_rate": adjournment_rate,
+            "avg_disposal_time_days": 180, # Hard to accurately query without deep analysis, stub for now
+            "pending_cases": pending_cases
+        }
+
+    def get_advocate_stats(self, advocate_id_str: str) -> Dict[str, Any]:
+        """Calculate statistics for a specific advocate."""
+        try:
+            # parse out the actual DB ID, dropping the 'A' prefix if it exists
+            a_id = int(advocate_id_str.replace("A", ""))
+        except ValueError:
+            return {"error": "Invalid advocate ID format"}
+            
+        from app.models import Advocate, CaseCounsel
+        advocate = self.db.query(Advocate).filter(Advocate.id == a_id, Advocate.is_deleted.is_(False)).first()
+        if not advocate:
+            return {"error": "Advocate not found"}
+            
+        # Instead of calculating from scratch, we can use the denormalized fields
+        total_cases = advocate.total_cases
+        
+        # If total cases isn't updated in DB yet, compute it
+        if total_cases == 0:
+            total_cases = self.db.query(func.count(CaseCounsel.id)).filter(
+                CaseCounsel.advocate_id == a_id,
+                CaseCounsel.is_deleted.is_(False)
+            ).scalar() or 0
+            
+        active_cases = self.db.query(func.count(CaseCounsel.id)).join(
+            Case, CaseCounsel.case_id == Case.id
+        ).filter(
+            CaseCounsel.advocate_id == a_id,
+            CaseCounsel.is_deleted.is_(False),
+            Case.status != 'disposed',
+            Case.is_deleted.is_(False)
+        ).scalar() or 0
+        
+        adjournment_requests = advocate.total_adjournment_requests
+        adj_rate = round((adjournment_requests / total_cases) if total_cases > 0 else 0, 2)
+        
+        if advocate.avg_adjournment_rate is not None:
+             adj_rate = round(advocate.avg_adjournment_rate, 2)
+
+        return {
+            "name": advocate.full_name,
+            "total_cases": total_cases,
+            "adjournment_requests_rate": adj_rate,
+            "win_rate": 0.5, # Placeholder as win rate is legally ambiguous to calculate
+            "active_cases": active_cases
         }

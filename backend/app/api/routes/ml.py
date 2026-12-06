@@ -53,7 +53,19 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 
+# Import predictive delay model schemas
+from app.ml.predictive_delay import DelayPredictionRequest, DelayPredictionResponse, delay_model
+
 router = APIRouter(prefix="/ml", tags=["ml"])
+
+
+@router.post("/predict-delay", response_model=DelayPredictionResponse)
+def predict_delay(req: DelayPredictionRequest, db: Session = Depends(get_db)):
+    """
+    Predict the probability of a case getting delayed/adjourned based on the assigned judge and advocates involved.
+    """
+    return delay_model.predict(req, db=db)
+
 
 
 @router.get("/case/{case_id}/prediction")

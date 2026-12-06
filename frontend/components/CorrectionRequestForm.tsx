@@ -1,13 +1,13 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { API_BASE } from "@/components/api";
 
 type Props = {
   targetType: "case" | "flag" | "evidence" | "hearing";
   targetId: number;
 };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function CorrectionRequestForm({ targetType, targetId }: Props) {
   const [message, setMessage] = useState<string>("");

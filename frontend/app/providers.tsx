@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
+import { AnalyticsFilterProvider } from "@/components/analytics/AnalyticsFilterContext";
 
 // Initialize safe storage on client mount
 if (typeof window !== 'undefined') {
@@ -8,5 +9,9 @@ if (typeof window !== 'undefined') {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return (
+    <AnalyticsFilterProvider>
+      {children}
+    </AnalyticsFilterProvider>
+  );
 }

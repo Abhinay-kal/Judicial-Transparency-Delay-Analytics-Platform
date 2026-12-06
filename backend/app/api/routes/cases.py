@@ -522,3 +522,10 @@ def get_case_survival(case_id: int, db: Session = Depends(get_db)):
             f"chance of still being pending after {int(horizon_days / 365)} years."
         ),
     }
+
+from fastapi.responses import JSONResponse
+@router.get("/export")
+def export_report_data(db: Session = Depends(get_db)):
+    # simple real-time database export
+    cases_count = db.query(Case).count()
+    return JSONResponse(content={"cases_count": cases_count, "generated_at": str(func.now())})

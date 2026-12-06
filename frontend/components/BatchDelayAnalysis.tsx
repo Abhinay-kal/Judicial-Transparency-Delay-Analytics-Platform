@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { API_BASE } from "@/components/api";
 
 interface BatchAnalysisResult {
   total_cases_analyzed: number;
@@ -23,7 +24,6 @@ interface BatchAnalysisResult {
   analysis_timestamp: string;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function BatchDelayAnalysis() {
   const [caseIdsInput, setCaseIdsInput] = useState("");

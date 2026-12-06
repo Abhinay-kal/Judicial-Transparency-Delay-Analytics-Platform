@@ -65,17 +65,17 @@ from .authority_lookup import (
 
 from .validation import (
     RTIValidator,
-    ValidationResult,
+    RTIComplianceChecker,
+    ValidationError,
 )
 
 from .generator import (
     RTIGenerator,
-    RTIRequest,
 )
 
 from .export import (
     RTIExporter,
-    ExportFormat,
+    RTIExportFormat,
 )
 
 from .tracking import (
@@ -101,15 +101,15 @@ __all__ = [
     
     # Validation
     "RTIValidator",
-    "ValidationResult",
+    "RTIComplianceChecker",
+    "ValidationError",
     
     # Generator
     "RTIGenerator",
-    "RTIRequest",
     
     # Export
     "RTIExporter",
-    "ExportFormat",
+    "RTIExportFormat",
     
     # Tracking
     "RTITracker",

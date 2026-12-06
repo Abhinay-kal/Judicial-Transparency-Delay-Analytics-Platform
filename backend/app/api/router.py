@@ -1,11 +1,13 @@
 from fastapi import APIRouter
 
-from app.api.routes import admin_corrections, admin_data_overview, admin_feedback, admin_hearings, admin_importance, admin_judges, admin_population, analytics, cases, corrections, courts, deliberate_delay, feedback, flags, ingestion, investigation, judges, ml, open_data, provenance, queue_admin, stats, status, survival
+from app.api.routes import community, collaboration, bounties, evidence, support, forensics, admin_corrections, admin_data_overview, admin_feedback, admin_hearings, admin_importance, admin_judges, admin_population, advocates, analytics, cases, corrections, courts, deliberate_delay, feedback, flags, ingestion, investigation, judges, ml, open_data, provenance, queue_admin, stats, status, survival
 
 api_router = APIRouter()
+api_router.include_router(community.router, prefix="/community", tags=["community"])
 api_router.include_router(courts.router, tags=["courts"])
 api_router.include_router(cases.router, tags=["cases"])
 api_router.include_router(judges.router, tags=["judges"])
+api_router.include_router(advocates.router, tags=["advocates"])
 api_router.include_router(stats.router, tags=["stats"])
 api_router.include_router(flags.router, tags=["flags"])
 api_router.include_router(corrections.router, tags=["corrections"])
@@ -15,6 +17,10 @@ api_router.include_router(deliberate_delay.router, tags=["delay-detection"])
 api_router.include_router(survival.router, tags=["survival"])
 api_router.include_router(ingestion.router, tags=["ingestion"])
 api_router.include_router(investigation.router, tags=["investigation"])
+api_router.include_router(forensics.router, prefix="/forensics", tags=["forensics"])
+api_router.include_router(support.router, prefix="/support", tags=["support"])
+api_router.include_router(evidence.router, prefix="/evidence", tags=["evidence"])
+api_router.include_router(bounties.router, prefix="/bounties", tags=["bounties"])
 api_router.include_router(provenance.router, tags=["provenance"])
 api_router.include_router(open_data.router, tags=["open-data"])
 api_router.include_router(admin_hearings.router, tags=["admin-hearings"])
@@ -27,3 +33,4 @@ api_router.include_router(admin_data_overview.router, tags=["admin-data-overview
 api_router.include_router(analytics.router, tags=["analytics"])
 api_router.include_router(queue_admin.router, tags=["admin-queues"])
 api_router.include_router(status.router, tags=["status"])
+api_router.include_router(collaboration.router, prefix="/collaboration", tags=["collaboration"])

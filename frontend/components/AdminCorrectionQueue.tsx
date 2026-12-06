@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
+import { API_BASE } from "@/components/api";
 
 type CorrectionItem = {
   id: number;
@@ -14,7 +15,6 @@ type CorrectionItem = {
   assigned_admin?: number;
 };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function AdminCorrectionQueue() {
   const [rows, setRows] = useState<CorrectionItem[]>([]);

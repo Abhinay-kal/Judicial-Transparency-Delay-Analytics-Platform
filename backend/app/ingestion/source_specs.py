@@ -42,7 +42,7 @@ VERIFIED_INGESTION_SOURCES: list[SourceSpec] = [
     {
         "source_name": "supreme_court_causelist",
         "source_type": "HTML",
-        "base_url": "https://main.sci.gov.in/",
+        "base_url": "https://www.sci.gov.in/",
         "priority": 2,
         "expected_update_interval_minutes": 1440,
         "court_name": "Supreme Court of India",
@@ -196,7 +196,7 @@ VERIFIED_INGESTION_SOURCES: list[SourceSpec] = [
     {
         "source_name": "high_court_kerala",
         "source_type": "HTML",
-        "base_url": "https://highcourtofkerala.nic.in/",
+        "base_url": "https://highcourt.kerala.gov.in/",
         "priority": 3,
         "expected_update_interval_minutes": 1440,
         "court_name": "High Court of Kerala",
@@ -207,7 +207,7 @@ VERIFIED_INGESTION_SOURCES: list[SourceSpec] = [
     {
         "source_name": "high_court_madras",
         "source_type": "HTML",
-        "base_url": "https://www.hcmadras.tn.nic.in/",
+        "base_url": "https://hcmadras.tn.gov.in/",
         "priority": 3,
         "expected_update_interval_minutes": 1440,
         "court_name": "Madras High Court",

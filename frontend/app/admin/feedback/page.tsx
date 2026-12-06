@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { API_BASE } from "@/components/api";
 
 type PendingItem = {
   id: string;
@@ -13,7 +14,6 @@ type PendingItem = {
   moderation_notes?: Record<string, unknown>;
 };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export default function AdminFeedbackPage() {
   const [rows, setRows] = useState<PendingItem[]>([]);
@@ -88,7 +88,7 @@ export default function AdminFeedbackPage() {
               <button className="rounded bg-rose-700 px-2 py-1 text-white" onClick={() => act(item.id, "reject")}>Reject</button>
               <button className="rounded bg-indigo-700 px-2 py-1 text-white" onClick={() => act(item.id, "escalate")}>Escalate</button>
             </div>
-            <a className="mt-2 inline-block text-xs underline" href={`${API_BASE}/admin/feedback/${item.id}/audit`} target="_blank" rel="noreferrer">View audit log</a>
+            <a className="mt-2 inline-block text-xs underline" href={`${process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1"}/admin/feedback/${item.id}/audit`} target="_blank" rel="noreferrer">View audit log</a>
           </article>
         ))}
       </section>

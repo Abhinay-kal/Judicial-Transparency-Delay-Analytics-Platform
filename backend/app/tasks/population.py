@@ -128,7 +128,7 @@ def start_population_run(
 
         db.flush()
 
-        target_queue = queue if queue in QUEUE_NAMES else "ingestion"
+        target_queue = queue if queue in QUEUE_NAMES else "bulk_ingestion"
         for source_run in source_runs:
             task = run_population_source.apply_async(
                 kwargs={

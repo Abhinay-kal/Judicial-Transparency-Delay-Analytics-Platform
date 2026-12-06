@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { API_BASE } from "@/components/api";
 
 type FeedbackItem = {
   id: string;
@@ -17,7 +18,6 @@ type FeedbackItem = {
   placeholder?: string | null;
 };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function OfficialResponsesPanel({ caseId }: { caseId: number }) {
   const [rows, setRows] = useState<FeedbackItem[]>([]);

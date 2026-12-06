@@ -51,7 +51,7 @@ def store_payload(
         )
 
     key = storage_key_for_checksum(checksum)
-    storage.put_bytes(key, payload, tier="hot", compress=False)
+    storage.put_bytes(key, payload, tier="hot", compress=True)
 
     row = RawPayload(
         checksum=checksum,

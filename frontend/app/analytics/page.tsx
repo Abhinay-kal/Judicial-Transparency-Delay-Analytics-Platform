@@ -38,6 +38,8 @@ const AnalyticsFilter = dynamic(
   { ssr: false, loading: () => <div className="card h-20 animate-pulse" /> }
 );
 
+import { DraggableDashboard } from "@/components/analytics/DraggableDashboard";
+
 type Tab = "overview" | "courts" | "cases" | "trends";
 
 function AnalyticsPageInner() {
@@ -92,14 +94,14 @@ function AnalyticsPageInner() {
               <CaseSummaryCard />
             </Suspense>
           </div>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <DraggableDashboard id="analytics-overview">
             <Suspense fallback={<div className="card h-80 animate-pulse" />}>
               <CaseDistributionChart />
             </Suspense>
             <Suspense fallback={<div className="card h-80 animate-pulse" />}>
               <DisposalStatusChart />
             </Suspense>
-          </div>
+          </DraggableDashboard>
         </div>
       )}
 

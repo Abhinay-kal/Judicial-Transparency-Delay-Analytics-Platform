@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from "recharts";
+import { API_BASE } from "@/components/api";
 
 interface DistributionItem {
   court_name?: string;
@@ -9,7 +10,8 @@ interface DistributionItem {
   case_count?: number;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
+
+import { useAnalyticsFilter } from "@/components/analytics/AnalyticsFilterContext";
 
 const COLORS = ["#245e6f", "#d1764f", "#a8d7cd", "#f4e7cf", "#10151f"];
 
@@ -21,6 +23,7 @@ export function CaseDistributionChart({ groupBy = "court" }: Props) {
   const [data, setData] = useState<Array<{ name: string; value: number }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { setFilter } = useAnalyticsFilter();
 
   useEffect(() => {
     async function fetchData() {
@@ -68,6 +71,7 @@ export function CaseDistributionChart({ groupBy = "court" }: Props) {
       <h3 className="mb-4 font-display text-lg">
         Cases by {groupBy === "court" ? "Court" : "State"}
       </h3>
+      <p className="mb-2 text-xs text-ink/60">Click a slice to filter the dashboard</p>
       <ResponsiveContainer width="100%" height={300}>
         <PieChart>
           <Pie
@@ -79,6 +83,12 @@ export function CaseDistributionChart({ groupBy = "court" }: Props) {
             outerRadius={80}
             fill="#8884d8"
             dataKey="value"
+            onClick={(entry) => {
+              if (groupBy === "court") {
+                setFilter("selectedCourt", entry.name);
+              }
+            }}
+            className="cursor-pointer"
           >
             {data.map((_, index) => (
               <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />

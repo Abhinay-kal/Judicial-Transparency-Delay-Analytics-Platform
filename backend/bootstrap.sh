@@ -23,15 +23,19 @@ if [ -z "${DATABASE_URL:-}" ]; then
   fail "DATABASE_URL is not set"
 fi
 
-if [ -z "${CELERY_BROKER_URL:-}" ]; then
-  fail "CELERY_BROKER_URL is not set"
+SKIP_REDIS_WAIT="${SKIP_REDIS_WAIT:-0}"
+
+if [ "$SKIP_REDIS_WAIT" != "1" ]; then
+  if [ -z "${CELERY_BROKER_URL:-}" ]; then
+    fail "CELERY_BROKER_URL is not set"
+  fi
+
+  if [ -z "${REDIS_CACHE_URL:-}" ]; then
+    fail "REDIS_CACHE_URL is not set"
+  fi
 fi
 
-if [ -z "${REDIS_CACHE_URL:-}" ]; then
-  fail "REDIS_CACHE_URL is not set"
-fi
-
-log "Waiting for Postgres, Redis broker, and Redis cache"
+log "Waiting for Postgres${SKIP_REDIS_WAIT:+ (SKIP_REDIS_WAIT=$SKIP_REDIS_WAIT)}"
 PYTHONPATH=/app python - <<'PY'
 import os
 import socket
@@ -76,8 +80,9 @@ def ensure_alembic_table_capacity(url: str) -> None:
         conn.execute(text("ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(64)"))
 
 
-wait_for_redis(os.environ["CELERY_BROKER_URL"])
-wait_for_redis(os.environ["REDIS_CACHE_URL"])
+if os.environ.get("SKIP_REDIS_WAIT", "0") != "1":
+    wait_for_redis(os.environ["CELERY_BROKER_URL"])
+    wait_for_redis(os.environ["REDIS_CACHE_URL"])
 wait_for_db(os.environ["DATABASE_URL"])
 ensure_alembic_table_capacity(os.environ["DATABASE_URL"])
 print("Dependencies are ready")
@@ -103,4 +108,4 @@ if [ "${BOOTSTRAP_ONLY:-0}" = "1" ]; then
 fi
 
 log "Starting backend API"
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"

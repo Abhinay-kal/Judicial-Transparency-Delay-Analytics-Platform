@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { API_BASE } from "@/components/api";
 
 interface TrendData {
   month: string;
   cases_filed: number;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function TrendChart() {
   const [data, setData] = useState<TrendData[]>([]);

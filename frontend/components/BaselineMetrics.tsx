@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { API_BASE } from "@/components/api";
 
 interface BaselineResponse {
   status: string;
@@ -17,7 +18,6 @@ interface BaselineResponse {
   calculation_date: string;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
 
 export function BaselineMetrics() {
   const [baseline, setBaseline] = useState<BaselineResponse | null>(null);

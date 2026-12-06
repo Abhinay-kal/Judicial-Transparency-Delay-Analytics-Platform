@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+import hashlib
 from typing import Any
 
 from sqlalchemy import func
@@ -140,6 +141,27 @@ def upsert_cases_from_normalized_bulk(db: Session, normalized_records: list[dict
                 "last_source_updated_at": item.get("last_source_updated_at") or datetime.now(timezone.utc),
             }
         )
+
+    # Guard against UniqueViolation on cases_case_uid_key when a legacy/truncated
+    # case_uid already belongs to a different (case_number, filing_year) row, or duplicates
+    # exist within the same batch.
+    batch_uids = [m["case_uid"] for m in list_of_mappings]
+    existing_rows = (
+        db.query(Case.case_uid, Case.case_number, Case.filing_year)
+        .filter(Case.case_uid.in_(batch_uids))
+        .all()
+    )
+    uid_owner = {uid: (cnum, cyear) for uid, cnum, cyear in existing_rows}
+    seen_batch_uids: set[str] = set()
+    for mapping in list_of_mappings:
+        uid = mapping["case_uid"]
+        owner = uid_owner.get(uid)
+        if (owner is not None and owner != (mapping["case_number"], mapping["filing_year"])) or uid in seen_batch_uids:
+            digest = hashlib.sha256(
+                f"{mapping['case_number']}::{mapping['filing_year']}".encode("utf-8")
+            ).hexdigest()[:12]
+            mapping["case_uid"] = f"{uid[:100]}#{digest}"
+        seen_batch_uids.add(mapping["case_uid"])
 
     stmt = insert(Case)
     stmt = stmt.on_conflict_do_update(
@@ -420,4 +442,62 @@ def upsert_hearings_for_case(
                         },
                     )
                 )
+    db.flush()
+
+    petitioner_advocate_str = source_fields.get("petitioner_advocate")
+    respondent_advocate_str = source_fields.get("respondent_advocate")
+    
+    from app.services.advocate_resolution import build_counsel_from_string
+    from app.models import AdvocateRole, CaseCounsel
+    
+    for adv_str, role in [
+        (petitioner_advocate_str, AdvocateRole.PETITIONER),
+        (respondent_advocate_str, AdvocateRole.RESPONDENT),
+    ]:
+        if not adv_str:
+            continue
+            
+        counsel_payloads = build_counsel_from_string(
+            db, 
+            raw_advocate_str=adv_str, 
+            court_id=case.court_id, 
+            source_name=source
+        )
+        for payload in counsel_payloads:
+            # Overwrite the role assigned by parser with the specific role if the parser fell back to OTHER,
+            # or if it's currently unset (though build_counsel_from_string defaults to OTHER).
+            # If the parser explicitly matched AMICUS, we could keep it, but here we know the column they came from.
+            final_role = role if payload.role == AdvocateRole.OTHER else payload.role
+            
+            existing = (
+                db.query(CaseCounsel)
+                .filter(
+                    CaseCounsel.case_id == case.id,
+                    CaseCounsel.advocate_id == payload.advocate_id,
+                    CaseCounsel.role == final_role
+                )
+                .one_or_none()
+            )
+            
+            # Determine best date for first appearance
+            best_date = case.filing_date
+            if hearings:
+                valid_dates = [h.get("date") for h in hearings if h.get("date")]
+                if valid_dates:
+                    best_date = min(valid_dates)
+            
+            if not existing:
+                counsel = CaseCounsel(
+                    case_id=case.id,
+                    advocate_id=payload.advocate_id,
+                    role=final_role,
+                    first_appearance_date=best_date,
+                    is_currently_appearing=True,
+                )
+                db.add(counsel)
+            else:
+                if best_date and (not existing.first_appearance_date or existing.first_appearance_date > best_date):
+                    existing.first_appearance_date = best_date
+                existing.is_currently_appearing = True
+
     db.flush()

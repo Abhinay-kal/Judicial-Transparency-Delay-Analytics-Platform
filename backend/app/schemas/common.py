@@ -123,3 +123,20 @@ class FlagOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class AdvocateOut(BaseModel):
+    id: int
+    advocate_uid: str
+    full_name: str
+    canonical_name: str
+    bar_council_id: Optional[str]
+    bar_council_name: Optional[str]
+    total_cases: int
+    total_adjournment_requests: int
+    avg_adjournment_rate: Optional[float]
+    is_verified: bool
+    is_provisional: bool
+
+    class Config:
+        from_attributes = True

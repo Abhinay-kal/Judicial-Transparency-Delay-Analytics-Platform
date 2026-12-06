@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     app_name: str = "Court Case Delay & Justice Tracker"
+    public_site_url: str = "https://pendency.in"
+    cors_allowed_origins: str = "https://pendency.in,https://www.pendency.in,http://localhost:3000,http://localhost:3003"
     app_env: str = "development"
     app_debug: bool = True
     api_prefix: str = "/api/v1"
@@ -24,7 +26,7 @@ class Settings(BaseSettings):
     ingestion_queue_max_depth: int = 2000
     ingestion_rate_limit_per_minute: int = 120
 
-    scraper_user_agent: str = "JusticeTrackerBot/1.0 (+public-accountability-platform)"
+    scraper_user_agent: str = "JusticeTrackerBot/1.0 (+https://pendency.in)"
     scraper_timeout_seconds: int = 30
     scraper_max_retries: int = 3
     scraper_rate_limit_seconds: float = 1.0
@@ -110,7 +112,7 @@ class Settings(BaseSettings):
     feedback_whitelisted_domains: str = ""
     feedback_auto_verify_domains: str = ""
     feedback_public_display_delay_seconds: int = 0
-    feedback_email_from: str = "noreply@justice-tracker.local"
+    feedback_email_from: str = "noreply@pendency.in"
     feedback_webhook_url: str = ""
     feedback_attachment_total_limit_mb: int = 25
     feedback_enable_captcha_for_anonymous: bool = False
@@ -125,6 +127,15 @@ class Settings(BaseSettings):
         """Backward-compatible alias for legacy broker Redis callers."""
 
         return self.celery_broker_url
+
+    @property
+    def cors_origins(self) -> list[str]:
+        """Parse comma-separated CORS origins from settings."""
+
+        raw = self.cors_allowed_origins.strip()
+        if raw == "*":
+            return ["*"]
+        return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
 @lru_cache

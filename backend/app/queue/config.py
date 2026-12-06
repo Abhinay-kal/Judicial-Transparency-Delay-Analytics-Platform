@@ -8,12 +8,16 @@ INGESTION_QUEUE = "ingestion"
 PARSING_QUEUE = "parsing"
 ANALYTICS_QUEUE = "analytics"
 NOTIFICATIONS_QUEUE = "notifications"
+HIGH_PRIORITY_QUEUE = "high_priority"
+BULK_INGESTION_QUEUE = "bulk_ingestion"
 
 QUEUE_NAMES = (
     INGESTION_QUEUE,
     PARSING_QUEUE,
     ANALYTICS_QUEUE,
     NOTIFICATIONS_QUEUE,
+    HIGH_PRIORITY_QUEUE,
+    BULK_INGESTION_QUEUE,
 )
 
 
@@ -24,6 +28,8 @@ def task_queues() -> tuple[Queue, ...]:
         Queue(PARSING_QUEUE, exchange=exchange, routing_key=PARSING_QUEUE, queue_arguments={"x-max-priority": 10}),
         Queue(ANALYTICS_QUEUE, exchange=exchange, routing_key=ANALYTICS_QUEUE, queue_arguments={"x-max-priority": 10}),
         Queue(NOTIFICATIONS_QUEUE, exchange=exchange, routing_key=NOTIFICATIONS_QUEUE, queue_arguments={"x-max-priority": 10}),
+        Queue(HIGH_PRIORITY_QUEUE, exchange=exchange, routing_key=HIGH_PRIORITY_QUEUE, queue_arguments={"x-max-priority": 10}),
+        Queue(BULK_INGESTION_QUEUE, exchange=exchange, routing_key=BULK_INGESTION_QUEUE, queue_arguments={"x-max-priority": 5}),
     )
 
 

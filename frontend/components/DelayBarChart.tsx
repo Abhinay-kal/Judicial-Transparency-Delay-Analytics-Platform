@@ -7,7 +7,6 @@ type Item = { court: string; pending: number };
 export function DelayBarChart({ data }: { data: Item[] }) {
   return (
     <div className="card h-80">
-      <h3 className="font-display text-lg">Top Delayed Courts</h3>
       <ResponsiveContainer width="100%" height="90%">
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />
