@@ -43,6 +43,7 @@ export default function AdminPopulationPage() {
   const [adminId, setAdminId] = useState("1");
   const [reason, setReason] = useState("Manual admin population run");
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<"info" | "error">("info");
   const [runs, setRuns] = useState<PopulationRunItem[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [detail, setDetail] = useState<PopulationRunDetail | null>(null);
@@ -79,6 +80,7 @@ export default function AdminPopulationPage() {
   async function triggerPopulationRun() {
     setIsTriggering(true);
     setMessage("");
+    setMessageType("info");
     try {
       const response = await fetch(`${API_BASE}/admin/population/runs/trigger`, {
         method: "POST",
@@ -87,15 +89,24 @@ export default function AdminPopulationPage() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setMessage(payload.detail || "Failed to trigger population run");
+        setMessageType("error");
+        setMessage(payload.detail || `Failed to trigger population run (HTTP ${response.status})`);
         return;
       }
-      setMessage(payload.status === "already_running" ? `Run already active: ${payload.run_id}` : `Run queued: ${payload.run_id}`);
+      setMessageType("info");
+      setMessage(
+        payload.status === "already_running"
+          ? `Run already active: ${payload.run_id}`
+          : `Run queued: ${payload.run_id}${payload.mode ? ` (${payload.mode})` : ""}`
+      );
       await loadRuns();
       if (payload.run_id) {
         setSelectedRunId(payload.run_id);
         await loadRunDetail(payload.run_id);
       }
+    } catch (err) {
+      setMessageType("error");
+      setMessage(err instanceof Error ? err.message : "Network error while triggering population run");
     } finally {
       setIsTriggering(false);
     }
@@ -155,7 +166,18 @@ export default function AdminPopulationPage() {
             {triggerButtonLabel}
           </button>
         </div>
-        {message ? <p className="mt-2.5 text-xs text-muted-foreground">{message}</p> : null}
+        {message ? (
+          <div
+            role="status"
+            className={`mt-3 rounded-lg border px-3 py-2 text-xs font-medium ${
+              messageType === "error"
+                ? "border-destructive/30 bg-destructive/10 text-destructive"
+                : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+            }`}
+          >
+            {message}
+          </div>
+        ) : null}
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">

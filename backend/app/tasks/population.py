@@ -66,6 +66,127 @@ def _aggregate_population_run(db, run: PopulationRun) -> None:
     run.finished_at = _utcnow()
 
 
+def _ensure_sources_seeded(db) -> None:
+    """Ensure default ingestion_sources exist when running on a fresh database."""
+    if db.query(IngestionSource.id).first() is not None:
+        return
+    try:
+        from scripts.seed import _ensure_ingestion_sources
+
+        created = _ensure_ingestion_sources(db)
+        if created:
+            db.flush()
+    except Exception:
+        logger.exception("Failed to auto-seed ingestion sources")
+
+
+def _execute_source_run(
+    db,
+    run: PopulationRun,
+    source_run: PopulationSourceRun,
+    source: IngestionSource,
+) -> None:
+    """Execute one source ingestion and update both source_run and parent run."""
+    from app.ingestion.config import get_ingestion_settings
+    from app.ingestion.pipeline import ResilientIngestionPipeline
+
+    source_run.status = POPULATION_RUNNING
+    source_run.started_at = source_run.started_at or _utcnow()
+    db.flush()
+
+    settings = get_ingestion_settings()
+    pipeline = ResilientIngestionPipeline(db, settings)
+    run_result = pipeline.run(source)
+
+    source_run.records_processed = int(run_result.records_inserted or 0)
+    source_run.records_failed = int(run_result.records_failed or 0)
+    source_run.error_summary = run_result.error_summary
+    source_run.diagnostics = {
+        "ingestion_run_id": run_result.run_id,
+        "ingestion_status": run_result.status,
+    }
+    source_run.status = POPULATION_SUCCESS if source_run.records_failed == 0 else POPULATION_PARTIAL
+    source_run.finished_at = _utcnow()
+    _aggregate_population_run(db, run)
+
+
+def prepare_inline_population_run(
+    db,
+    *,
+    run_id: str,
+    trigger_type: str = "MANUAL",
+    admin_id: int | None = None,
+    reason: str | None = None,
+) -> tuple[int, list[tuple[int, int]]]:
+    """Create PopulationRun and queued PopulationSourceRun rows for inline execution."""
+    _ensure_sources_seeded(db)
+    run = PopulationRun(
+        run_id=run_id,
+        trigger_type=trigger_type,
+        status=POPULATION_RUNNING,
+        admin_id=admin_id,
+        reason=reason,
+        diagnostics={"trigger": trigger_type.lower(), "mode": "inline"},
+    )
+    db.add(run)
+    db.flush()
+
+    sources = (
+        db.query(IngestionSource)
+        .filter(IngestionSource.is_active.is_(True))
+        .order_by(IngestionSource.priority.asc(), IngestionSource.id.asc())
+        .all()
+    )
+
+    pairs: list[tuple[int, int]] = []
+    for source in sources:
+        source_run = PopulationSourceRun(
+            population_run_id=run.id,
+            source_id=source.id,
+            source_name=source.source_name,
+            status=POPULATION_QUEUED,
+        )
+        db.add(source_run)
+        db.flush()
+        pairs.append((source_run.id, source.id))
+
+    _aggregate_population_run(db, run)
+    db.commit()
+    return run.id, pairs
+
+
+def execute_inline_population_run(run_db_id: int, source_pairs: list[tuple[int, int]]) -> None:
+    """Run all queued sources in-process when Celery/Redis is unavailable."""
+    for source_run_id, source_id in source_pairs:
+        db = SessionLocal()
+        try:
+            source = db.get(IngestionSource, source_id)
+            source_run = db.get(PopulationSourceRun, source_run_id)
+            run = db.get(PopulationRun, run_db_id)
+            if source is None or source_run is None or run is None:
+                continue
+            _execute_source_run(db, run, source_run, source)
+            db.commit()
+        except Exception as exc:
+            db.rollback()
+            logger.exception("execute_inline_population_run failed: source_id=%s", source_id)
+            recovery_db = SessionLocal()
+            try:
+                source_run = recovery_db.get(PopulationSourceRun, source_run_id)
+                run = recovery_db.get(PopulationRun, run_db_id)
+                if source_run is not None:
+                    source_run.status = POPULATION_FAILED
+                    source_run.error_summary = str(exc)
+                    source_run.finished_at = _utcnow()
+                if run is not None:
+                    _aggregate_population_run(recovery_db, run)
+                recovery_db.commit()
+            finally:
+                recovery_db.close()
+        finally:
+            db.close()
+
+
 @celery_app.task(
     name="app.tasks.population.start_population_run",
     bind=True,
@@ -108,6 +229,7 @@ def start_population_run(
         db.add(run)
         db.flush()
 
+        _ensure_sources_seeded(db)
         sources = (
             db.query(IngestionSource)
             .filter(IngestionSource.is_active.is_(True))
@@ -158,6 +280,127 @@ def start_population_run(
         db.close()
 
 
+def _ensure_sources_seeded(db) -> None:
+    """Ensure default ingestion_sources exist when running on a fresh database."""
+    if db.query(IngestionSource.id).first() is not None:
+        return
+    try:
+        from scripts.seed import _ensure_ingestion_sources
+
+        created = _ensure_ingestion_sources(db)
+        if created:
+            db.flush()
+    except Exception:
+        logger.exception("Failed to auto-seed ingestion sources")
+
+
+def _execute_source_run(
+    db,
+    run: PopulationRun,
+    source_run: PopulationSourceRun,
+    source: IngestionSource,
+) -> None:
+    """Execute one source ingestion and update both source_run and parent run."""
+    from app.ingestion.config import get_ingestion_settings
+    from app.ingestion.pipeline import ResilientIngestionPipeline
+
+    source_run.status = POPULATION_RUNNING
+    source_run.started_at = source_run.started_at or _utcnow()
+    db.flush()
+
+    settings = get_ingestion_settings()
+    pipeline = ResilientIngestionPipeline(db, settings)
+    run_result = pipeline.run(source)
+
+    source_run.records_processed = int(run_result.records_inserted or 0)
+    source_run.records_failed = int(run_result.records_failed or 0)
+    source_run.error_summary = run_result.error_summary
+    source_run.diagnostics = {
+        "ingestion_run_id": run_result.run_id,
+        "ingestion_status": run_result.status,
+    }
+    source_run.status = POPULATION_SUCCESS if source_run.records_failed == 0 else POPULATION_PARTIAL
+    source_run.finished_at = _utcnow()
+    _aggregate_population_run(db, run)
+
+
+def prepare_inline_population_run(
+    db,
+    *,
+    run_id: str,
+    trigger_type: str = "MANUAL",
+    admin_id: int | None = None,
+    reason: str | None = None,
+) -> tuple[int, list[tuple[int, int]]]:
+    """Create PopulationRun and queued PopulationSourceRun rows for inline execution."""
+    _ensure_sources_seeded(db)
+    run = PopulationRun(
+        run_id=run_id,
+        trigger_type=trigger_type,
+        status=POPULATION_RUNNING,
+        admin_id=admin_id,
+        reason=reason,
+        diagnostics={"trigger": trigger_type.lower(), "mode": "inline"},
+    )
+    db.add(run)
+    db.flush()
+
+    sources = (
+        db.query(IngestionSource)
+        .filter(IngestionSource.is_active.is_(True))
+        .order_by(IngestionSource.priority.asc(), IngestionSource.id.asc())
+        .all()
+    )
+
+    pairs: list[tuple[int, int]] = []
+    for source in sources:
+        source_run = PopulationSourceRun(
+            population_run_id=run.id,
+            source_id=source.id,
+            source_name=source.source_name,
+            status=POPULATION_QUEUED,
+        )
+        db.add(source_run)
+        db.flush()
+        pairs.append((source_run.id, source.id))
+
+    _aggregate_population_run(db, run)
+    db.commit()
+    return run.id, pairs
+
+
+def execute_inline_population_run(run_db_id: int, source_pairs: list[tuple[int, int]]) -> None:
+    """Run all queued sources in-process when Celery/Redis is unavailable."""
+    for source_run_id, source_id in source_pairs:
+        db = SessionLocal()
+        try:
+            source = db.get(IngestionSource, source_id)
+            source_run = db.get(PopulationSourceRun, source_run_id)
+            run = db.get(PopulationRun, run_db_id)
+            if source is None or source_run is None or run is None:
+                continue
+            _execute_source_run(db, run, source_run, source)
+            db.commit()
+        except Exception as exc:
+            db.rollback()
+            logger.exception("execute_inline_population_run failed: source_id=%s", source_id)
+            recovery_db = SessionLocal()
+            try:
+                source_run = recovery_db.get(PopulationSourceRun, source_run_id)
+                run = recovery_db.get(PopulationRun, run_db_id)
+                if source_run is not None:
+                    source_run.status = POPULATION_FAILED
+                    source_run.error_summary = str(exc)
+                    source_run.finished_at = _utcnow()
+                if run is not None:
+                    _aggregate_population_run(recovery_db, run)
+                recovery_db.commit()
+            finally:
+                recovery_db.close()
+        finally:
+            db.close()
+
+
 @celery_app.task(
     name="app.tasks.population.run_population_source",
     bind=True,
@@ -170,9 +413,6 @@ def run_population_source(
     source_run_id: int,
     source_id: int,
 ) -> dict:
-    from app.ingestion.config import get_ingestion_settings
-    from app.ingestion.pipeline import ResilientIngestionPipeline
-
     db = SessionLocal()
     try:
         source = db.get(IngestionSource, source_id)
@@ -186,25 +426,7 @@ def run_population_source(
                 "population_run_id": population_run_id,
             }
 
-        source_run.status = POPULATION_RUNNING
-        source_run.started_at = source_run.started_at or _utcnow()
-        db.flush()
-
-        settings = get_ingestion_settings()
-        pipeline = ResilientIngestionPipeline(db, settings)
-        run_result = pipeline.run(source)
-
-        source_run.records_processed = int(run_result.records_inserted or 0)
-        source_run.records_failed = int(run_result.records_failed or 0)
-        source_run.error_summary = run_result.error_summary
-        source_run.diagnostics = {
-            "ingestion_run_id": run_result.run_id,
-            "ingestion_status": run_result.status,
-        }
-        source_run.status = POPULATION_SUCCESS if source_run.records_failed == 0 else POPULATION_PARTIAL
-        source_run.finished_at = _utcnow()
-
-        _aggregate_population_run(db, run)
+        _execute_source_run(db, run, source_run, source)
         db.commit()
 
         return {

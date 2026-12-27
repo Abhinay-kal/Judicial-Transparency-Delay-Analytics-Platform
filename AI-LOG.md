@@ -1,3 +1,11 @@
+## 2026-12-27 16:28 | Antigravity | Add inline BackgroundTasks fallback for /admin/population without Redis
+- Changed: backend/app/tasks/population.py, backend/app/api/routes/admin_population.py, frontend/app/admin/population/page.tsx
+- Why: Render Free runs with SKIP_REDIS_WAIT=1 and no Redis/Celery worker, causing POST /admin/population/runs/trigger to fail with HTTP 500.
+- Verify: `pytest` (44 passed), TestClient `SKIP_REDIS_WAIT=1` trigger test passed (`mode: inline`), and pushed to main for Render + Vercel deploy.
+- Undo: Revert the 3 files or run `npx vercel rollback`.
+- Risks/unknown: Inline background sweep runs inside the Render web worker sequentially; long runs are bounded by Render Free's 15m idle/restart window.
+- Git: synced to Abhinay-kal/Judicial-Transparency-Delay-Analytics-Platform (main)
+
 ## 2026-12-27 16:05 | Antigravity | Apply Gazette & Docket art direction (DESIGN.md) and visual QA fixes
 - Changed: DESIGN.md, frontend/app/layout.tsx, frontend/app/globals.css, frontend/tailwind.config.ts, frontend/components/landing/LandingPage.tsx, frontend/components/hub/OverviewView.tsx, frontend/app/hub/page.tsx, frontend/components/DelayBarChart.tsx
 - Why: Establish Gazette & Docket visual identity (Newsreader + IBM Plex Sans/Mono, Gazette Indigo #1E3A8A / #60A5FA, Cause-List Docket Ledger) and fix dark-mode contrast, focus rings, X-axis labels, and tab wrapping.

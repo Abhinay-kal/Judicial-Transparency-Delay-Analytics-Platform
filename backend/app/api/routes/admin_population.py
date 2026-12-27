@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import os
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from kombu.exceptions import KombuError
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -16,7 +18,11 @@ from app.ingestion.models import (
     PopulationRun,
     PopulationSourceRun,
 )
-from app.tasks.population import start_population_run
+from app.tasks.population import (
+    execute_inline_population_run,
+    prepare_inline_population_run,
+    start_population_run,
+)
 
 router = APIRouter(prefix="/admin/population", tags=["admin-population"])
 
@@ -30,6 +36,7 @@ class TriggerPopulationRequest(BaseModel):
 @router.post("/runs/trigger", responses={422: {"description": "admin_id is required"}})
 def trigger_population_run(
     request: TriggerPopulationRequest,
+    background_tasks: BackgroundTasks,
     db: Annotated[Session, Depends(get_db)],
 ) -> dict:
     if not is_admin_actor(request.admin_id):
@@ -49,22 +56,45 @@ def trigger_population_run(
         }
 
     run_id = datetime.now(timezone.utc).strftime("%Y%m%d") + "-" + str(uuid4())[:8]
-    task = start_population_run.apply_async(
-        kwargs={
+
+    def _run_inline() -> dict:
+        run_db_id, source_pairs = prepare_inline_population_run(
+            db,
+            run_id=run_id,
+            trigger_type="MANUAL",
+            admin_id=request.admin_id,
+            reason=request.reason,
+        )
+        background_tasks.add_task(execute_inline_population_run, run_db_id, source_pairs)
+        return {
+            "status": "queued",
             "run_id": run_id,
-            "trigger_type": "MANUAL",
-            "admin_id": request.admin_id,
-            "reason": request.reason,
-            "priority": request.priority,
-        },
-        queue="ingestion",
-        priority=request.priority,
-    )
+            "mode": "inline",
+        }
+
+    if os.getenv("SKIP_REDIS_WAIT", "").strip() == "1":
+        return _run_inline()
+
+    try:
+        task = start_population_run.apply_async(
+            kwargs={
+                "run_id": run_id,
+                "trigger_type": "MANUAL",
+                "admin_id": request.admin_id,
+                "reason": request.reason,
+                "priority": request.priority,
+            },
+            queue="ingestion",
+            priority=request.priority,
+        )
+    except (KombuError, OSError):
+        return _run_inline()
 
     return {
         "status": "queued",
         "run_id": run_id,
         "task_id": task.id,
+        "mode": "celery",
     }
 
 
