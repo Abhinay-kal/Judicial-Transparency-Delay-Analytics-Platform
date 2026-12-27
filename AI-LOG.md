@@ -1,3 +1,11 @@
+## 2026-12-27 18:48 | Antigravity | Use plain requests.get for .gov.in/.nic.in verify=False SSL fallback
+- Changed: backend/app/ingestion/pipeline.py
+- Why: cloudscraper's SSLContext enables check_hostname=True, raising ValueError when verify=False is passed.
+- Verify: `pytest` (44 passed) and targeted SSLError fallback test passed; pushed to main for Render auto-deploy.
+- Undo: Revert the requests.get change in backend/app/ingestion/pipeline.py.
+- Risks/unknown: Geo-blocked portals still fail fast in 8s from Render's US egress IP.
+- Git: synced to Abhinay-kal/Judicial-Transparency-Delay-Analytics-Platform (main)
+
 ## 2026-12-27 17:05 | Antigravity | Fix population FAILED status mapping, .gov.in SSL fallback, and parallel sweep
 - Changed: backend/app/tasks/population.py, backend/app/api/routes/admin_population.py, backend/app/ingestion/pipeline.py
 - Why: Failed fetches were marked SUCCESS, 5 Indian High Courts failed SSL CA verification, and 30s sequential timeouts stalled before tribunal_itat/tribunal_cat.

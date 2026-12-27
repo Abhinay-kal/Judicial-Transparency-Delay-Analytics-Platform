@@ -431,7 +431,13 @@ class ResilientIngestionPipeline:
                         try:
                             with warnings.catch_warnings():
                                 warnings.simplefilter("ignore")
-                                with self._http.get(url, timeout=(8, 20), stream=True, verify=False) as resp:
+                                with requests.get(
+                                    url,
+                                    timeout=(8, 20),
+                                    stream=True,
+                                    verify=False,
+                                    headers=dict(self._http.headers),
+                                ) as resp:
                                     last_status = resp.status_code
                                     if resp.status_code < 400:
                                         return self._read_bounded_content(resp, url), resp.status_code, False
