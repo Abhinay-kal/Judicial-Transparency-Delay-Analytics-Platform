@@ -26,7 +26,7 @@ export default function IndiaHeatmap({ data }: HeatmapProps) {
   }, {} as Record<string, number>);
 
   return (
-    <div className="relative w-full h-[500px] bg-ink/5 dark:bg-gray-800 rounded-lg overflow-hidden border border-ink/10 dark:border-white/10 flex flex-col items-center justify-center">
+    <div className="relative w-full h-[500px] bg-card rounded-xl overflow-hidden border border-border flex flex-col items-center justify-center">
       <ComposableMap
         projection="geoMercator"
         projectionConfig={{
@@ -42,13 +42,13 @@ export default function IndiaHeatmap({ data }: HeatmapProps) {
             geographies.map((geo) => {
               const stateName = geo.properties.name || geo.properties.st_nm || "";
               const ratio = dataMap[stateName.toLowerCase()] || 0;
-              
+
               return (
                 <Geography
                   key={geo.rsmKey}
                   geography={geo}
-                  fill={ratio ? colorScale(ratio) : "#e2e8f0"} // Use lighter grey for no data
-                  stroke="#ffffff"
+                  fill={ratio ? colorScale(ratio) : "#cbd5e1"}
+                  stroke="hsl(var(--background))"
                   strokeWidth={0.5}
                   onMouseEnter={() => {
                     setTooltipContent(`${stateName}: ${ratio ? (ratio * 100).toFixed(1) + '%' : 'No Data'}`);
@@ -58,7 +58,7 @@ export default function IndiaHeatmap({ data }: HeatmapProps) {
                   }}
                   style={{
                     default: { outline: "none" },
-                    hover: { fill: "#facc15", outline: "none", cursor: "pointer" },
+                    hover: { fill: "#f59e0b", outline: "none", cursor: "pointer" },
                     pressed: { outline: "none" },
                   }}
                 />
@@ -68,7 +68,7 @@ export default function IndiaHeatmap({ data }: HeatmapProps) {
         </Geographies>
       </ComposableMap>
       {tooltipContent && (
-        <div className="absolute bottom-4 right-4 bg-ink dark:bg-white text-white dark:text-ink px-3 py-1 rounded shadow text-sm font-medium">
+        <div className="absolute bottom-4 right-4 bg-popover text-popover-foreground border border-border px-3 py-1.5 rounded-lg shadow-lg text-xs font-mono tabular-nums font-medium">
           {tooltipContent}
         </div>
       )}

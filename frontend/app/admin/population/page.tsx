@@ -123,79 +123,93 @@ export default function AdminPopulationPage() {
   }, [hasActiveRun, selectedRunId, loadRuns, loadRunDetail]);
 
   return (
-    <main className="space-y-4">
-      <h1 className="font-display text-3xl">Admin population runs</h1>
-      <p className="text-sm text-ink/70">Start full-source data population and monitor source-level progress.</p>
+    <div className="route-shell space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Admin Population Runs</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Start full-source data population and monitor source-level progress.</p>
+      </div>
 
-      <section className="rounded-lg border border-ink/10 bg-white p-3 text-sm">
+      <section className="rounded-xl border border-border bg-card text-card-foreground p-4 text-sm">
         <div className="flex flex-wrap items-end gap-3">
           <label className="block">
-            <span className="text-xs text-ink/70">Admin ID</span>
+            <span className="text-xs font-medium text-muted-foreground">Admin ID</span>
             <input
-              className="mt-1 w-24 rounded border border-ink/20 p-1"
+              className="mt-1 block w-24 rounded-lg border border-input bg-background px-2.5 py-1.5 font-mono text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               value={adminId}
               onChange={(event) => setAdminId(event.target.value)}
             />
           </label>
           <label className="block min-w-[260px] flex-1">
-            <span className="text-xs text-ink/70">Reason</span>
+            <span className="text-xs font-medium text-muted-foreground">Reason</span>
             <input
-              className="mt-1 w-full rounded border border-ink/20 p-1"
+              className="mt-1 block w-full rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
             />
           </label>
           <button
-            className="rounded bg-ocean px-3 py-2 text-xs text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-press rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
             onClick={triggerPopulationRun}
             disabled={isTriggering || hasActiveRun}
           >
             {triggerButtonLabel}
           </button>
         </div>
-        {message ? <p className="mt-2 text-xs text-ink/70">{message}</p> : null}
+        {message ? <p className="mt-2.5 text-xs text-muted-foreground">{message}</p> : null}
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-lg border border-ink/10 bg-white p-3">
-          <h2 className="text-sm font-semibold">Recent runs</h2>
-          <div className="mt-2 space-y-2">
+        <article className="rounded-xl border border-border bg-card text-card-foreground p-4">
+          <h2 className="text-sm font-semibold text-foreground">Recent runs</h2>
+          <div className="mt-3 space-y-2">
             {runs.map((run) => (
               <button
                 key={run.run_id}
-                className="w-full rounded border border-ink/10 p-2 text-left text-xs hover:bg-slate-50"
+                className={`w-full rounded-lg border p-3 text-left text-xs transition-colors ${
+                  selectedRunId === run.run_id
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:bg-muted/40"
+                }`}
                 onClick={() => setSelectedRunId(run.run_id)}
               >
-                <p className="font-semibold">{run.run_id}</p>
-                <p className="text-ink/70">{run.status} · {run.completed_sources}/{run.total_sources} sources · {run.records_processed} processed</p>
+                <p className="font-mono font-semibold text-foreground">{run.run_id}</p>
+                <p className="mt-0.5 font-mono tabular-nums text-muted-foreground">
+                  {run.status} · {run.completed_sources}/{run.total_sources} sources · {run.records_processed} processed
+                </p>
               </button>
             ))}
-            {runs.length === 0 ? <p className="text-xs text-ink/70">No runs found.</p> : null}
+            {runs.length === 0 ? <p className="text-xs text-muted-foreground">No runs found.</p> : null}
           </div>
         </article>
 
-        <article className="rounded-lg border border-ink/10 bg-white p-3">
-          <h2 className="text-sm font-semibold">Run details</h2>
+        <article className="rounded-xl border border-border bg-card text-card-foreground p-4">
+          <h2 className="text-sm font-semibold text-foreground">Run details</h2>
           {detail ? (
-            <div className="mt-2 space-y-2 text-xs">
-              <p><span className="font-semibold">Status:</span> {detail.run.status}</p>
-              <p><span className="font-semibold">Trigger:</span> {detail.run.trigger_type}</p>
-              <p><span className="font-semibold">Sources:</span> {detail.run.completed_sources}/{detail.run.total_sources}</p>
-              <p><span className="font-semibold">Records:</span> {detail.run.records_processed} processed / {detail.run.records_failed} failed</p>
-              <div className="max-h-72 space-y-1 overflow-auto rounded border border-ink/10 p-2">
+            <div className="mt-3 space-y-2.5 text-xs">
+              <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-3 border border-border/60">
+                <p><span className="text-muted-foreground">Status:</span> <span className="font-mono font-medium text-foreground">{detail.run.status}</span></p>
+                <p><span className="text-muted-foreground">Trigger:</span> <span className="font-mono text-foreground">{detail.run.trigger_type}</span></p>
+                <p><span className="text-muted-foreground">Sources:</span> <span className="font-mono tabular-nums text-foreground">{detail.run.completed_sources}/{detail.run.total_sources}</span></p>
+                <p><span className="text-muted-foreground">Records:</span> <span className="font-mono tabular-nums text-foreground">{detail.run.records_processed} / {detail.run.records_failed} failed</span></p>
+              </div>
+              <div className="max-h-72 space-y-2 overflow-auto rounded-lg border border-border p-2">
                 {detail.sources.map((source) => (
-                  <div key={source.id} className="rounded border border-ink/10 p-2">
-                    <p className="font-semibold">{source.source_name}</p>
-                    <p className="text-ink/70">{source.status} · {source.records_processed} processed · {source.records_failed} failed</p>
-                    {source.error_summary ? <p className="text-rose-700">{source.error_summary}</p> : null}
+                  <div key={source.id} className="rounded-lg border border-border/60 bg-muted/20 p-2.5">
+                    <p className="font-semibold text-foreground">{source.source_name}</p>
+                    <p className="font-mono tabular-nums text-muted-foreground mt-0.5">
+                      {source.status} · {source.records_processed} processed · {source.records_failed} failed
+                    </p>
+                    {source.error_summary ? <p className="mt-1 text-destructive">{source.error_summary}</p> : null}
                   </div>
                 ))}
-                {detail.sources.length === 0 ? <p className="text-ink/70">No source runs recorded.</p> : null}
+                {detail.sources.length === 0 ? <p className="text-muted-foreground p-2">No source runs recorded.</p> : null}
               </div>
             </div>
-          ) : <p className="mt-2 text-xs text-ink/70">Select a run to inspect progress.</p>}
+          ) : (
+            <p className="mt-3 text-xs text-muted-foreground">Select a run to inspect progress.</p>
+          )}
         </article>
       </section>
-    </main>
+    </div>
   );
 }

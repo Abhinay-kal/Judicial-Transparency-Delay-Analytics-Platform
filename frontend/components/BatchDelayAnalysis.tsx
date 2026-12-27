@@ -79,18 +79,18 @@ export function BatchDelayAnalysis() {
   return (
     <div className="space-y-4">
       <div className="card">
-        <h3 className="font-semibold text-lg mb-4">Batch Delay Analysis</h3>
+        <h3 className="font-semibold text-base text-foreground mb-4">Batch Delay Analysis</h3>
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-ink/70 mb-2">
+            <label className="block text-xs font-medium text-muted-foreground mb-2">
               Case IDs (comma or newline separated, max 1000)
             </label>
             <textarea
               value={caseIdsInput}
               onChange={(e) => setCaseIdsInput(e.target.value)}
               placeholder="Enter case IDs: 123, 456, 789&#10;or paste one per line"
-              className="w-full h-32 rounded-lg border border-ink/20 bg-white p-3 font-mono text-sm"
+              className="w-full h-32 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground p-3 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               disabled={loading}
             />
           </div>
@@ -99,7 +99,7 @@ export function BatchDelayAnalysis() {
             <button
               type="submit"
               disabled={loading || !caseIdsInput.trim()}
-              className="flex-1 rounded-lg bg-ocean px-4 py-2 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-ocean/90 transition"
+              className="btn-press flex-1 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors"
             >
               {loading ? "Analyzing..." : "Analyze Cases"}
             </button>
@@ -110,7 +110,7 @@ export function BatchDelayAnalysis() {
                 setResult(null);
                 setError(null);
               }}
-              className="rounded-lg border border-ink/20 px-4 py-2 font-medium hover:bg-ink/5 transition"
+              className="btn-press rounded-lg border border-border bg-background text-foreground px-4 py-2 text-sm font-medium hover:bg-muted/60 transition-colors"
             >
               Clear
             </button>
@@ -118,9 +118,9 @@ export function BatchDelayAnalysis() {
         </form>
 
         {error && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-sm text-red-900 font-medium">Error</p>
-            <p className="text-sm text-red-700">{error}</p>
+          <div className="mt-4 p-3 bg-destructive/10 border border-destructive/30 rounded-lg">
+            <p className="text-sm text-destructive font-medium">Error</p>
+            <p className="text-sm text-destructive/90">{error}</p>
           </div>
         )}
       </div>
@@ -130,23 +130,23 @@ export function BatchDelayAnalysis() {
         <div className="space-y-4">
           {/* Summary */}
           <div className="card space-y-3">
-            <p className="font-semibold text-lg">Analysis Summary</p>
+            <p className="font-semibold text-base text-foreground">Analysis Summary</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="space-y-1">
-                <p className="text-sm text-ink/70">Total Cases</p>
-                <p className="text-2xl font-bold text-ocean">{result.total_cases_analyzed}</p>
+                <p className="text-xs text-muted-foreground">Total Cases</p>
+                <p className="font-mono tabular-nums text-2xl font-semibold text-primary">{result.total_cases_analyzed}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-sm text-ink/70">Successful</p>
-                <p className="text-2xl font-bold text-green-600">{result.success_count}</p>
+                <p className="text-xs text-muted-foreground">Successful</p>
+                <p className="font-mono tabular-nums text-2xl font-semibold text-emerald-600 dark:text-emerald-400">{result.success_count}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-sm text-ink/70">Failed</p>
-                <p className="text-2xl font-bold text-red-600">{result.error_count}</p>
+                <p className="text-xs text-muted-foreground">Failed</p>
+                <p className="font-mono tabular-nums text-2xl font-semibold text-destructive">{result.error_count}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-sm text-ink/70">Avg Probability</p>
-                <p className="text-2xl font-bold text-sky-600">
+                <p className="text-xs text-muted-foreground">Avg Probability</p>
+                <p className="font-mono tabular-nums text-2xl font-semibold text-foreground">
                   {result.summary_stats.mean.toFixed(1)}%
                 </p>
               </div>
@@ -155,55 +155,55 @@ export function BatchDelayAnalysis() {
 
           {/* Statistics */}
           <div className="card space-y-3">
-            <p className="font-semibold text-lg">Statistics</p>
+            <p className="font-semibold text-base text-foreground">Statistics</p>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 text-sm">
               <div className="space-y-1">
-                <p className="text-ink/70">Minimum</p>
-                <p className="font-mono font-semibold">{result.summary_stats.min.toFixed(1)}%</p>
+                <p className="text-xs text-muted-foreground">Minimum</p>
+                <p className="font-mono tabular-nums font-semibold text-foreground">{result.summary_stats.min.toFixed(1)}%</p>
               </div>
               <div className="space-y-1">
-                <p className="text-ink/70">Median</p>
-                <p className="font-mono font-semibold">{result.summary_stats.median.toFixed(1)}%</p>
+                <p className="text-xs text-muted-foreground">Median</p>
+                <p className="font-mono tabular-nums font-semibold text-foreground">{result.summary_stats.median.toFixed(1)}%</p>
               </div>
               <div className="space-y-1">
-                <p className="text-ink/70">Mean</p>
-                <p className="font-mono font-semibold">{result.summary_stats.mean.toFixed(1)}%</p>
+                <p className="text-xs text-muted-foreground">Mean</p>
+                <p className="font-mono tabular-nums font-semibold text-foreground">{result.summary_stats.mean.toFixed(1)}%</p>
               </div>
               <div className="space-y-1">
-                <p className="text-ink/70">Std Dev</p>
-                <p className="font-mono font-semibold">{result.summary_stats.std.toFixed(1)}%</p>
+                <p className="text-xs text-muted-foreground">Std Dev</p>
+                <p className="font-mono tabular-nums font-semibold text-foreground">{result.summary_stats.std.toFixed(1)}%</p>
               </div>
               <div className="space-y-1">
-                <p className="text-ink/70">Maximum</p>
-                <p className="font-mono font-semibold">{result.summary_stats.max.toFixed(1)}%</p>
+                <p className="text-xs text-muted-foreground">Maximum</p>
+                <p className="font-mono tabular-nums font-semibold text-foreground">{result.summary_stats.max.toFixed(1)}%</p>
               </div>
             </div>
           </div>
 
           {/* Results Table */}
           {result.results.length > 0 && (
-            <div className="card space-y-3 overflow-auto">
-              <p className="font-semibold text-lg">Individual Results</p>
+            <div className="card space-y-3 overflow-x-auto">
+              <p className="font-semibold text-base text-foreground">Individual Results</p>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-ink/10">
-                    <th className="text-left py-2 px-3 font-medium text-ink/70">Case #</th>
-                    <th className="text-right py-2 px-3 font-medium text-ink/70">Probability</th>
-                    <th className="text-right py-2 px-3 font-medium text-ink/70">Confidence</th>
-                    <th className="text-center py-2 px-3 font-medium text-ink/70">Risk Level</th>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-2 px-3 font-medium text-muted-foreground">Case #</th>
+                    <th className="text-right py-2 px-3 font-medium text-muted-foreground">Probability</th>
+                    <th className="text-right py-2 px-3 font-medium text-muted-foreground">Confidence</th>
+                    <th className="text-center py-2 px-3 font-medium text-muted-foreground">Risk Level</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-border/60">
                   {result.results.slice(0, 20).map((res) => (
-                    <tr key={res.case_id} className="border-b border-ink/5 hover:bg-ink/2">
-                      <td className="py-2 px-3 font-mono text-blue-600 hover:underline cursor-pointer">
+                    <tr key={res.case_id} className="hover:bg-muted/30 transition-colors">
+                      <td className="py-2.5 px-3 font-mono text-primary">
                         {res.case_number}
                       </td>
-                      <td className="text-right py-2 px-3 font-semibold">{res.probability.toFixed(1)}%</td>
-                      <td className="text-right py-2 px-3">
+                      <td className="text-right py-2.5 px-3 font-mono tabular-nums font-semibold text-foreground">{res.probability.toFixed(1)}%</td>
+                      <td className="text-right py-2.5 px-3 font-mono tabular-nums text-muted-foreground">
                         {(res.confidence * 100).toFixed(0)}%
                       </td>
-                      <td className="text-center py-2 px-3">
+                      <td className="text-center py-2.5 px-3">
                         <RiskLevelBadge risk={res.risk_level} />
                       </td>
                     </tr>
@@ -211,7 +211,7 @@ export function BatchDelayAnalysis() {
                 </tbody>
               </table>
               {result.results.length > 20 && (
-                <p className="text-sm text-ink/70 italic">
+                <p className="text-xs text-muted-foreground italic">
                   Showing 20 of {result.results.length} results
                 </p>
               )}
@@ -219,7 +219,7 @@ export function BatchDelayAnalysis() {
           )}
 
           {/* Timestamp */}
-          <p className="text-xs text-ink/50 text-center">
+          <p className="text-xs font-mono tabular-nums text-muted-foreground text-center">
             Analysis performed: {new Date(result.analysis_timestamp).toLocaleString()}
           </p>
         </div>
@@ -230,14 +230,14 @@ export function BatchDelayAnalysis() {
 
 function RiskLevelBadge({ risk }: { risk: string }) {
   const colors = {
-    low: "bg-green-100 text-green-700",
-    moderate: "bg-yellow-100 text-yellow-700",
-    high: "bg-orange-100 text-orange-700",
-    extreme: "bg-red-100 text-red-700",
+    low: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20",
+    moderate: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20",
+    high: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20",
+    extreme: "bg-destructive/10 text-destructive border border-destructive/20",
   };
   const color = colors[risk as keyof typeof colors] || colors.low;
   return (
-    <span className={`text-xs font-semibold px-2 py-1 rounded-full ${color}`}>
+    <span className={`text-xs font-medium px-2.5 py-0.5 rounded-md ${color}`}>
       {risk.charAt(0).toUpperCase() + risk.slice(1)}
     </span>
   );

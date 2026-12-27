@@ -45,32 +45,43 @@ export function AdminCorrectionQueue() {
   }
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center gap-2">
-        <h2 className="font-display text-2xl">Pending corrections</h2>
-        <input
-          className="w-24 rounded border border-ink/20 p-1 text-sm"
-          value={adminId}
-          onChange={(event: ChangeEvent<HTMLInputElement>) => setAdminId(event.target.value)}
-          placeholder="admin"
-        />
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-foreground">Pending corrections</h2>
+        <div className="flex items-center gap-2">
+          <label className="text-xs font-medium text-muted-foreground">Admin ID</label>
+          <input
+            className="w-20 rounded-lg border border-input bg-background px-2.5 py-1.5 font-mono text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            value={adminId}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => setAdminId(event.target.value)}
+            placeholder="admin"
+          />
+        </div>
       </div>
 
-      <ul className="space-y-2">
-        {rows.map((item) => (
-          <li key={item.id} className="rounded-lg border border-ink/10 bg-white p-3">
-            <p className="font-semibold">#{item.id} · {item.target_type}:{item.target_id}</p>
-            <p className="text-sm text-ink/70">{item.requester_name} ({item.requester_contact})</p>
-            <p className="mt-1 text-sm">{item.request_reason}</p>
-            <p className="mt-1 text-xs text-ink/60">Status: {item.status}</p>
-            <div className="mt-2 flex gap-2">
-              <button className="rounded bg-emerald-600 px-3 py-1 text-xs text-white" onClick={() => review(item.id, "ACCEPTED")}>Accept</button>
-              <button className="rounded bg-rose-600 px-3 py-1 text-xs text-white" onClick={() => review(item.id, "REJECTED")}>Reject</button>
-              <button className="rounded bg-amber-600 px-3 py-1 text-xs text-white" onClick={() => review(item.id, "ESCALATED")}>Escalate</button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {rows.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+          No pending correction requests.
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((item) => (
+            <li key={item.id} className="rounded-xl border border-border bg-card text-card-foreground p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-sm font-semibold text-foreground">#{item.id} · {item.target_type}:{item.target_id}</p>
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{item.status}</span>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">{item.requester_name} ({item.requester_contact})</p>
+              <p className="mt-2 text-sm text-foreground">{item.request_reason}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className="btn-press rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white transition-colors" onClick={() => review(item.id, "ACCEPTED")}>Accept</button>
+                <button className="btn-press rounded-lg bg-destructive hover:bg-destructive/90 px-3 py-1.5 text-xs font-medium text-destructive-foreground transition-colors" onClick={() => review(item.id, "REJECTED")}>Reject</button>
+                <button className="btn-press rounded-lg bg-amber-600 hover:bg-amber-700 px-3 py-1.5 text-xs font-medium text-white transition-colors" onClick={() => review(item.id, "ESCALATED")}>Escalate</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

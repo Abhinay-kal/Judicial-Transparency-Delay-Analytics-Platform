@@ -41,17 +41,17 @@ export function CorrectionRequestForm({ targetType, targetId }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-lg border border-ink/10 bg-white p-4">
-      <h3 className="font-display text-lg">Request a correction / right-to-respond</h3>
-      <input className="w-full rounded border border-ink/20 p-2" name="requester_name" placeholder="Your name" required />
-      <input className="w-full rounded border border-ink/20 p-2" name="requester_contact" placeholder="Email or phone" required />
-      <input className="w-full rounded border border-ink/20 p-2" name="requester_affiliation" placeholder="Affiliation (optional)" />
-      <textarea className="w-full rounded border border-ink/20 p-2" name="request_reason" rows={4} placeholder="Describe the correction needed" required />
-      <input className="w-full text-sm" type="file" name="evidence_file" accept=".pdf,.png,.jpg,.jpeg" />
-      <button disabled={loading} className="rounded bg-ocean px-4 py-2 text-white" type="submit">
+    <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-border bg-card text-card-foreground p-5">
+      <h3 className="text-base font-semibold text-foreground">Request a correction / right-to-respond</h3>
+      <input className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring" name="requester_name" placeholder="Your name" required />
+      <input className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring" name="requester_contact" placeholder="Email or phone" required />
+      <input className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring" name="requester_affiliation" placeholder="Affiliation (optional)" />
+      <textarea className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring" name="request_reason" rows={4} placeholder="Describe the correction needed" required />
+      <input className="w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-muted file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground" type="file" name="evidence_file" accept=".pdf,.png,.jpg,.jpeg" />
+      <button disabled={loading} className="btn-press rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50" type="submit">
         {loading ? "Submitting..." : "Submit correction request"}
       </button>
-      {message ? <p className="text-sm text-ink/80">{message}</p> : null}
+      {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
     </form>
   );
 }

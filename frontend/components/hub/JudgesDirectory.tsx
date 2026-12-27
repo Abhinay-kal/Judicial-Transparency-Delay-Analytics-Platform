@@ -98,7 +98,7 @@ export function JudgesDirectory({
           {visibleJudges.map((judge) => (
             <button
               key={judge.id}
-              className={`rounded-lg border px-3 py-2 text-left text-sm transition-all ${
+              className={`rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
                 selectedJudgeId === judge.id 
                   ? "border-ocean/60 bg-ocean/10 shadow-sm" 
                   : "border-ink/10 bg-white hover:border-ink/30"

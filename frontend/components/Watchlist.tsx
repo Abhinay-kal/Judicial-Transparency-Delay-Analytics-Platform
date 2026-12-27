@@ -49,19 +49,19 @@ export default function Watchlist() {
   return (
     <div className="space-y-6">
       <div className="card">
-        <h3 className="font-display text-xl mb-4">Pinned Cases</h3>
+        <h3 className="text-base font-semibold text-foreground mb-4">Pinned Cases</h3>
         {cases.length === 0 ? (
-          <p className="text-sm text-ink/50">No cases pinned.</p>
+          <p className="text-sm text-muted-foreground">No cases pinned.</p>
         ) : (
           <ul className="space-y-2">
             {cases.map((c) => (
-              <li key={c.id} className="flex items-center justify-between p-3 border border-ink/10 rounded-lg hover:border-ink/30 transition-colors">
-                <Link href={`/cases/${c.id}` as any} className="font-mono text-sm hover:underline flex-grow">
+              <li key={c.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted/30 transition-colors">
+                <Link href={`/cases/${c.id}` as any} className="font-mono text-sm text-foreground hover:text-primary hover:underline flex-grow">
                   {c.title}
                 </Link>
                 <div className="flex items-center gap-4">
-                  <span className="text-xs text-ink/40">Pinned: {new Date(c.pinnedAt).toLocaleDateString()}</span>
-                  <button onClick={() => unpinItem(c.id)} className="text-xs text-red-500 hover:text-red-700 font-medium">Unpin</button>
+                  <span className="font-mono tabular-nums text-xs text-muted-foreground">Pinned: {new Date(c.pinnedAt).toLocaleDateString()}</span>
+                  <button onClick={() => unpinItem(c.id)} className="btn-press text-xs text-destructive hover:underline font-medium">Unpin</button>
                 </div>
               </li>
             ))}
@@ -70,17 +70,17 @@ export default function Watchlist() {
       </div>
 
       <div className="card">
-        <h3 className="font-display text-xl mb-4">Pinned Courts</h3>
+        <h3 className="text-base font-semibold text-foreground mb-4">Pinned Courts</h3>
         {courts.length === 0 ? (
-          <p className="text-sm text-ink/50">No courts pinned.</p>
+          <p className="text-sm text-muted-foreground">No courts pinned.</p>
         ) : (
           <ul className="space-y-2">
             {courts.map((c) => (
-              <li key={c.id} className="flex items-center justify-between p-3 border border-ink/10 rounded-lg hover:border-ink/30 transition-colors">
-                <span className="font-mono text-sm flex-grow">{c.title}</span>
+              <li key={c.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted/30 transition-colors">
+                <span className="font-mono text-sm text-foreground flex-grow">{c.title}</span>
                 <div className="flex items-center gap-4">
-                  <span className="text-xs text-ink/40">Pinned: {new Date(c.pinnedAt).toLocaleDateString()}</span>
-                  <button onClick={() => unpinItem(c.id)} className="text-xs text-red-500 hover:text-red-700 font-medium">Unpin</button>
+                  <span className="font-mono tabular-nums text-xs text-muted-foreground">Pinned: {new Date(c.pinnedAt).toLocaleDateString()}</span>
+                  <button onClick={() => unpinItem(c.id)} className="btn-press text-xs text-destructive hover:underline font-medium">Unpin</button>
                 </div>
               </li>
             ))}

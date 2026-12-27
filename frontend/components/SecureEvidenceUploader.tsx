@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { Upload, Lock, ShieldCheck, FileText, CheckCircle2, Box } from 'lucide-react';
+import { API_BASE } from '@/components/api';
 
 interface UploadReceipt {
   id: number;
@@ -57,7 +58,8 @@ export function SecureEvidenceUploader() {
       formData.append('file', file);
       if (notes) formData.append('notes', notes);
       
-      const res = await fetch('http://localhost:8000/api/evidence/upload', {
+      const apiRoot = API_BASE.replace(/\/api\/v1$/, '/api');
+      const res = await fetch(`${apiRoot}/evidence/upload`, {
         method: 'POST',
         body: formData,
       });
@@ -123,7 +125,7 @@ export function SecureEvidenceUploader() {
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleFileDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`flex-1 border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${file ? 'border-blue-900/50 bg-blue-950/10' : 'border-zinc-800 hover:border-zinc-600 bg-zinc-900/30'}`}
+                className={`flex-1 border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${file ? 'border-blue-900/50 bg-blue-950/10' : 'border-zinc-800 hover:border-zinc-600 bg-zinc-900/30'}`}
               >
                 <input 
                   type="file" 

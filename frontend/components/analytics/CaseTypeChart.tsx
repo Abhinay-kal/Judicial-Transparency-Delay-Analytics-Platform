@@ -43,7 +43,7 @@ export function CaseTypeChart() {
   if (error) {
     return (
       <article className="card">
-        <div className="rounded-lg bg-clay/10 p-3 text-sm text-clay">
+        <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-sm text-destructive">
           Failed to load chart: {error}
         </div>
       </article>
@@ -56,18 +56,27 @@ export function CaseTypeChart() {
 
   return (
     <article className="card">
-      <h3 className="mb-4 font-display text-lg">Cases by Type</h3>
-      <p className="mb-2 text-xs text-ink/60">Click a bar to filter the dashboard</p>
+      <h3 className="mb-1 text-base font-semibold text-foreground">Cases by Type</h3>
+      <p className="mb-3 text-xs text-muted-foreground">Click a bar to filter the dashboard</p>
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#10151f" opacity={0.1} />
-          <XAxis dataKey="case_type" height={60} angle={-45} textAnchor="end" />
-          <YAxis />
-          <Tooltip />
-          <Bar 
-            dataKey="case_count" 
-            fill="#245e6f" 
-            radius={[6, 6, 0, 0]} 
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+          <XAxis dataKey="case_type" height={60} angle={-35} textAnchor="end" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
+          <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} axisLine={false} tickLine={false} />
+          <Tooltip
+            cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
+            contentStyle={{
+              backgroundColor: "hsl(var(--popover))",
+              borderColor: "hsl(var(--border))",
+              borderRadius: "8px",
+              color: "hsl(var(--popover-foreground))",
+              fontSize: "12px",
+            }}
+          />
+          <Bar
+            dataKey="case_count"
+            fill="hsl(var(--primary))"
+            radius={[4, 4, 0, 0]}
             onClick={(entry) => setFilter("selectedCaseType", entry.case_type)}
             className="cursor-pointer"
           />

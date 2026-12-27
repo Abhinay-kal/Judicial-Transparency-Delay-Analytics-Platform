@@ -66,32 +66,43 @@ export default function AdminFeedbackPage() {
   }
 
   return (
-    <main className="space-y-4">
-      <h1 className="font-display text-3xl">Admin feedback moderation</h1>
-      <p className="text-sm text-ink/70">Review, verify, publish, redact, reject, or escalate RtR responses.</p>
-      <label className="block text-sm">
-        Admin ID
-        <input className="ml-2 w-24 rounded border border-ink/20 p-1" value={adminId} onChange={(event) => setAdminId(event.target.value)} />
+    <div className="route-shell space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Admin Feedback Moderation</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Review, verify, publish, redact, reject, or escalate RtR responses.</p>
+      </div>
+      <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+        <span>Admin ID</span>
+        <input
+          className="w-24 rounded-lg border border-input bg-background px-2.5 py-1 font-mono text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          value={adminId}
+          onChange={(event) => setAdminId(event.target.value)}
+        />
       </label>
-      {message ? <p className="text-xs text-ink/70">{message}</p> : null}
+      {message ? <p className="text-xs text-muted-foreground">{message}</p> : null}
 
       <section className="space-y-3">
         {rows.map((item) => (
-          <article key={item.id} className="rounded-md border border-ink/10 bg-white p-3 text-sm">
-            <p className="font-semibold">Case {item.case_id} · {item.responder_name}</p>
-            <p className="text-xs text-ink/70">{item.responder_affiliation || "No affiliation"} · {item.responder_contact}</p>
-            <p className="text-xs text-ink/70">Submitted: {new Date(item.submitted_at).toLocaleString()}</p>
-            <div className="mt-2 flex flex-wrap gap-2 text-xs">
-              <button className="rounded bg-slate-700 px-2 py-1 text-white" onClick={() => act(item.id, "verify")}>Verify</button>
-              <button className="rounded bg-emerald-700 px-2 py-1 text-white" onClick={() => act(item.id, "publish")}>Publish</button>
-              <button className="rounded bg-amber-700 px-2 py-1 text-white" onClick={() => act(item.id, "limit")}>Limit</button>
-              <button className="rounded bg-rose-700 px-2 py-1 text-white" onClick={() => act(item.id, "reject")}>Reject</button>
-              <button className="rounded bg-indigo-700 px-2 py-1 text-white" onClick={() => act(item.id, "escalate")}>Escalate</button>
+          <article key={item.id} className="rounded-xl border border-border bg-card text-card-foreground p-4 text-sm">
+            <p className="font-semibold text-foreground">Case {item.case_id} · {item.responder_name}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{item.responder_affiliation || "No affiliation"} · {item.responder_contact}</p>
+            <p className="font-mono text-xs text-muted-foreground mt-0.5">Submitted: {new Date(item.submitted_at).toLocaleString()}</p>
+            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+              <button className="btn-press rounded-lg bg-secondary px-3 py-1.5 font-medium text-secondary-foreground hover:bg-secondary/80 transition-colors" onClick={() => act(item.id, "verify")}>Verify</button>
+              <button className="btn-press rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-700 transition-colors" onClick={() => act(item.id, "publish")}>Publish</button>
+              <button className="btn-press rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700 transition-colors" onClick={() => act(item.id, "limit")}>Limit</button>
+              <button className="btn-press rounded-lg bg-destructive px-3 py-1.5 font-medium text-destructive-foreground hover:bg-destructive/90 transition-colors" onClick={() => act(item.id, "reject")}>Reject</button>
+              <button className="btn-press rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary/90 transition-colors" onClick={() => act(item.id, "escalate")}>Escalate</button>
             </div>
-            <a className="mt-2 inline-block text-xs underline" href={`${process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1"}/admin/feedback/${item.id}/audit`} target="_blank" rel="noreferrer">View audit log</a>
+            <a className="mt-3 inline-block text-xs text-primary hover:underline" href={`${API_BASE}/admin/feedback/${item.id}/audit`} target="_blank" rel="noreferrer">View audit log</a>
           </article>
         ))}
+        {rows.length === 0 && (
+          <div className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            No pending feedback responses.
+          </div>
+        )}
       </section>
-    </main>
+    </div>
   );
 }

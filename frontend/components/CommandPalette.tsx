@@ -18,17 +18,24 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
-  // Toggle the menu when ⌘K is pressed
+  // Toggle the menu when ⌘K is pressed, close on Escape, or open via header button
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setOpen((open) => !open);
+        setOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setOpen(false);
       }
     };
+    const onOpenEvent = () => setOpen(true);
 
     document.addEventListener('keydown', down);
-    return () => document.removeEventListener('keydown', down);
+    window.addEventListener('open-command-palette', onOpenEvent);
+    return () => {
+      document.removeEventListener('keydown', down);
+      window.removeEventListener('open-command-palette', onOpenEvent);
+    };
   }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,22 +68,28 @@ export function CommandPalette() {
   if (!open) return null;
 
   return (
-    <div className="cmdk-overlay" onClick={() => setOpen(false)}>
-      <Command.Dialog 
-        open={open} 
-        onOpenChange={setOpen} 
-        label="Global Command Menu"
-        onClick={(e) => e.stopPropagation()} // Prevent clicking inside from closing
-        className="cmdk-dialog dark:bg-gray-900 dark:text-white"
-        shouldFilter={false} // We handle filtering manually so we can show/hide our custom search group easily
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[16vh]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Global Command Menu"
+      onClick={() => setOpen(false)}
+    >
+      <div
+        className="cmdk-dialog w-full max-w-xl"
+        onClick={(e) => e.stopPropagation()}
       >
-        <Command.Input 
-          placeholder="Type a command or search for cases..." 
-          className="dark:bg-gray-800 dark:text-white"
-          value={searchQuery}
-          onValueChange={setSearchQuery}
-        />
-        <Command.List className="dark:bg-gray-900">
+        <Command
+          label="Global Command Menu"
+          shouldFilter={false}
+        >
+          <Command.Input
+            autoFocus
+            placeholder="Type a command or search for cases..."
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+          />
+          <Command.List>
           <Command.Empty>
             {loading ? (
                <div className="flex items-center justify-center py-6 text-ink/50 dark:text-white/50">
@@ -138,7 +151,8 @@ export function CommandPalette() {
             </>
           )}
         </Command.List>
-      </Command.Dialog>
+      </Command>
+      </div>
     </div>
   );
 }

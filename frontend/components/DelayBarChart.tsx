@@ -7,13 +7,22 @@ type Item = { court: string; pending: number };
 export function DelayBarChart({ data }: { data: Item[] }) {
   return (
     <div className="card h-80">
-      <ResponsiveContainer width="100%" height="90%">
+      <ResponsiveContainer width="100%" height="95%">
         <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" />
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
           <XAxis dataKey="court" hide />
-          <YAxis />
-          <Tooltip />
-          <Bar dataKey="pending" fill="#245e6f" radius={[6, 6, 0, 0]} />
+          <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} axisLine={false} tickLine={false} />
+          <Tooltip
+            cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
+            contentStyle={{
+              backgroundColor: "hsl(var(--popover))",
+              borderColor: "hsl(var(--border))",
+              borderRadius: "8px",
+              color: "hsl(var(--popover-foreground))",
+              fontSize: "12px",
+            }}
+          />
+          <Bar dataKey="pending" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

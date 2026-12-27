@@ -3,8 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { API_BASE } from "@/components/api";
-import { Users, Scale, ArrowRight, Loader2, Download, Search } from "lucide-react";
-import { motion } from "framer-motion";
+import { Users, Scale, ArrowRight, Loader2, Download } from "lucide-react";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { toast } from "sonner";
@@ -106,60 +105,60 @@ function ComparisonToolContent() {
   const renderStats = (type: string, stats: Stats) => {
     if (type === "judge") {
       return (
-        <div className="space-y-4">
-          <div className="flex justify-between items-center py-2 border-b border-ink/10 dark:border-white/10">
-            <span className="text-sm text-ink/60 dark:text-white/60">Total Cases</span>
-            <span className="font-semibold text-ink dark:text-white">{stats.total_cases}</span>
+        <div className="space-y-3">
+          <div className="flex justify-between items-center py-2 border-b border-border/60">
+            <span className="text-sm text-muted-foreground">Total Cases</span>
+            <span className="font-mono tabular-nums font-semibold text-foreground">{stats.total_cases}</span>
           </div>
-          <div className="flex justify-between items-center py-2 border-b border-ink/10 dark:border-white/10">
-            <span className="text-sm text-ink/60 dark:text-white/60">
+          <div className="flex justify-between items-center py-2 border-b border-border/60">
+            <span className="text-sm text-muted-foreground">
               Adjournment Rate
               <InfoTooltip id="adj-rate" content="Percentage of hearings granted an adjournment by this judge." />
             </span>
-            <span className="font-semibold text-ink dark:text-white">{(stats.adjournment_rate! * 100).toFixed(1)}%</span>
+            <span className="font-mono tabular-nums font-semibold text-foreground">{(stats.adjournment_rate! * 100).toFixed(1)}%</span>
           </div>
-          <div className="flex justify-between items-center py-2 border-b border-ink/10 dark:border-white/10">
-            <span className="text-sm text-ink/60 dark:text-white/60">Avg. Disposal (Days)</span>
-            <span className="font-semibold text-ink dark:text-white">{stats.avg_disposal_time_days}</span>
+          <div className="flex justify-between items-center py-2 border-b border-border/60">
+            <span className="text-sm text-muted-foreground">Avg. Disposal (Days)</span>
+            <span className="font-mono tabular-nums font-semibold text-foreground">{stats.avg_disposal_time_days}</span>
           </div>
-          <div className="flex justify-between items-center py-2 border-b border-ink/10 dark:border-white/10">
-            <span className="text-sm text-ink/60 dark:text-white/60">Pending Cases</span>
-            <span className="font-semibold text-ink dark:text-white">{stats.pending_cases}</span>
+          <div className="flex justify-between items-center py-2">
+            <span className="text-sm text-muted-foreground">Pending Cases</span>
+            <span className="font-mono tabular-nums font-semibold text-foreground">{stats.pending_cases}</span>
           </div>
         </div>
       );
     }
-    
+
     return (
-      <div className="space-y-4">
-        <div className="flex justify-between items-center py-2 border-b border-ink/10 dark:border-white/10">
-          <span className="text-sm text-ink/60 dark:text-white/60">Total Cases</span>
-          <span className="font-semibold text-ink dark:text-white">{stats.total_cases}</span>
+      <div className="space-y-3">
+        <div className="flex justify-between items-center py-2 border-b border-border/60">
+          <span className="text-sm text-muted-foreground">Total Cases</span>
+          <span className="font-mono tabular-nums font-semibold text-foreground">{stats.total_cases}</span>
         </div>
-        <div className="flex justify-between items-center py-2 border-b border-ink/10 dark:border-white/10">
-          <span className="text-sm text-ink/60 dark:text-white/60">
+        <div className="flex justify-between items-center py-2 border-b border-border/60">
+          <span className="text-sm text-muted-foreground">
             Adj. Request Rate
             <InfoTooltip id="adj-req" content="Percentage of hearings where this advocate requested an adjournment." />
           </span>
-          <span className="font-semibold text-ink dark:text-white">{(stats.adjournment_requests_rate! * 100).toFixed(1)}%</span>
+          <span className="font-mono tabular-nums font-semibold text-foreground">{(stats.adjournment_requests_rate! * 100).toFixed(1)}%</span>
         </div>
-        <div className="flex justify-between items-center py-2 border-b border-ink/10 dark:border-white/10">
-          <span className="text-sm text-ink/60 dark:text-white/60">Win Rate</span>
-          <span className="font-semibold text-ink dark:text-white">{(stats.win_rate! * 100).toFixed(1)}%</span>
+        <div className="flex justify-between items-center py-2 border-b border-border/60">
+          <span className="text-sm text-muted-foreground">Win Rate</span>
+          <span className="font-mono tabular-nums font-semibold text-foreground">{(stats.win_rate! * 100).toFixed(1)}%</span>
         </div>
-        <div className="flex justify-between items-center py-2 border-b border-ink/10 dark:border-white/10">
-          <span className="text-sm text-ink/60 dark:text-white/60">Active Cases</span>
-          <span className="font-semibold text-ink dark:text-white">{stats.active_cases}</span>
+        <div className="flex justify-between items-center py-2">
+          <span className="text-sm text-muted-foreground">Active Cases</span>
+          <span className="font-mono tabular-nums font-semibold text-foreground">{stats.active_cases}</span>
         </div>
       </div>
     );
   };
 
   const renderSkeletons = () => (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-ink/10 dark:border-white/10 pt-8 mt-8">
-      <div className="bg-slate-50 dark:bg-gray-800 p-6 rounded-lg border border-ink/5 dark:border-white/5">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-border pt-6 mt-6">
+      <div className="bg-muted/30 p-6 rounded-xl border border-border">
         <div className="flex items-center gap-3 mb-6">
-          <Skeleton className="w-10 h-10 rounded-full" />
+          <Skeleton className="w-10 h-10 rounded-lg" />
           <div className="space-y-2">
             <Skeleton className="w-16 h-4" />
             <Skeleton className="w-12 h-3" />
@@ -171,9 +170,9 @@ function ComparisonToolContent() {
           <Skeleton className="w-full h-8" />
         </div>
       </div>
-      <div className="bg-slate-50 dark:bg-gray-800 p-6 rounded-lg border border-ink/5 dark:border-white/5">
+      <div className="bg-muted/30 p-6 rounded-xl border border-border">
         <div className="flex items-center gap-3 mb-6">
-          <Skeleton className="w-10 h-10 rounded-full" />
+          <Skeleton className="w-10 h-10 rounded-lg" />
           <div className="space-y-2">
             <Skeleton className="w-16 h-4" />
             <Skeleton className="w-12 h-3" />
@@ -189,32 +188,32 @@ function ComparisonToolContent() {
   );
 
   return (
-    <div className="tour-compare rounded-xl border border-ink/10 dark:border-white/10 bg-white dark:bg-gray-900 p-6 shadow-sm">
-      <div className="flex justify-between items-start">
+    <div className="tour-compare rounded-xl border border-border bg-card text-card-foreground p-6">
+      <div className="flex flex-wrap justify-between items-start gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-ink dark:text-white flex items-center gap-2">
-            <Scale className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+            <Scale className="w-5 h-5 text-primary" />
             Side-by-Side Comparison
           </h3>
-          <p className="mt-1 text-sm text-ink/60 dark:text-white/60 mb-6">
+          <p className="mt-1 text-sm text-muted-foreground mb-5">
             Compare performance metrics between judges and advocates.
           </p>
         </div>
         {data && (
-          <button onClick={exportPDF} className="tour-export text-xs flex items-center gap-1 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 dark:text-white px-3 py-1.5 rounded-md transition-colors">
+          <button onClick={exportPDF} className="btn-press tour-export text-xs font-medium flex items-center gap-1.5 bg-muted hover:bg-muted/80 text-foreground px-3 py-1.5 rounded-lg border border-border transition-colors">
             <Download size={14} /> Export PDF
           </button>
         )}
       </div>
 
-      <div className="flex flex-col md:flex-row gap-6 items-end mb-8">
-        <div className="flex-1 space-y-2">
-          <label className="text-xs font-semibold text-ink/60 dark:text-white/60 uppercase tracking-wider">Entity 1</label>
+      <div className="flex flex-col md:flex-row gap-4 items-end mb-6">
+        <div className="flex-1 w-full space-y-1.5">
+          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Entity 1</label>
           <div className="flex gap-2">
             <select
               value={entity1Type}
               onChange={(e) => setEntity1Type(e.target.value)}
-              className="px-3 py-2 border border-ink/20 dark:border-white/20 bg-transparent dark:bg-gray-800 dark:text-white rounded-md text-sm focus:ring-1 focus:ring-blue-500 w-1/3"
+              className="px-3 py-2 border border-input bg-background text-foreground rounded-lg text-sm focus:ring-2 focus:ring-ring focus:outline-none w-1/3"
             >
               <option value="judge">Judge</option>
               <option value="advocate">Advocate</option>
@@ -224,22 +223,22 @@ function ComparisonToolContent() {
               value={entity1}
               onChange={(e) => setEntity1(e.target.value)}
               placeholder="ID (e.g., 1)"
-              className="px-3 py-2 border border-ink/20 dark:border-white/20 bg-transparent dark:bg-gray-800 dark:text-white rounded-md text-sm flex-1 focus:ring-1 focus:ring-blue-500"
+              className="px-3 py-2 border border-input bg-background text-foreground rounded-lg text-sm flex-1 focus:ring-2 focus:ring-ring focus:outline-none"
             />
           </div>
         </div>
 
-        <div className="hidden md:flex pb-2 px-2 text-ink/30 dark:text-white/30">
-          <ArrowRight className="w-5 h-5" />
+        <div className="hidden md:flex pb-2.5 px-1 text-muted-foreground">
+          <ArrowRight className="w-4 h-4" />
         </div>
 
-        <div className="flex-1 space-y-2">
-          <label className="text-xs font-semibold text-ink/60 dark:text-white/60 uppercase tracking-wider">Entity 2</label>
+        <div className="flex-1 w-full space-y-1.5">
+          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Entity 2</label>
           <div className="flex gap-2">
             <select
               value={entity2Type}
               onChange={(e) => setEntity2Type(e.target.value)}
-              className="px-3 py-2 border border-ink/20 dark:border-white/20 bg-transparent dark:bg-gray-800 dark:text-white rounded-md text-sm focus:ring-1 focus:ring-blue-500 w-1/3"
+              className="px-3 py-2 border border-input bg-background text-foreground rounded-lg text-sm focus:ring-2 focus:ring-ring focus:outline-none w-1/3"
             >
               <option value="judge">Judge</option>
               <option value="advocate">Advocate</option>
@@ -249,7 +248,7 @@ function ComparisonToolContent() {
               value={entity2}
               onChange={(e) => setEntity2(e.target.value)}
               placeholder="ID (e.g., 2)"
-              className="px-3 py-2 border border-ink/20 dark:border-white/20 bg-transparent dark:bg-gray-800 dark:text-white rounded-md text-sm flex-1 focus:ring-1 focus:ring-blue-500"
+              className="px-3 py-2 border border-input bg-background text-foreground rounded-lg text-sm flex-1 focus:ring-2 focus:ring-ring focus:outline-none"
             />
           </div>
         </div>
@@ -257,7 +256,7 @@ function ComparisonToolContent() {
         <button
           onClick={handleCompare}
           disabled={loading || !entity1 || !entity2}
-          className="px-6 py-2 bg-ink dark:bg-white text-white dark:text-black rounded-md font-medium text-sm hover:bg-ink/90 dark:hover:bg-gray-200 transition-colors flex items-center justify-center min-w-[120px] disabled:opacity-50 disabled:cursor-not-allowed"
+          className="btn-press w-full md:w-auto px-6 py-2 bg-primary text-primary-foreground rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors flex items-center justify-center min-w-[120px] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Compare"}
         </button>
@@ -266,7 +265,7 @@ function ComparisonToolContent() {
       {loading && renderSkeletons()}
 
       {!loading && !data && (
-        <div className="mt-8 pt-8 border-t border-ink/10 dark:border-white/10">
+        <div className="mt-6 pt-6 border-t border-border">
           <EmptyState
             title="Ready to Compare"
             description="Enter the IDs of a judge or advocate to compare their performance metrics."
@@ -278,7 +277,6 @@ function ComparisonToolContent() {
                 setEntity1Type("judge");
                 setEntity2("2");
                 setEntity2Type("advocate");
-                // Intentionally don't auto-fetch to let them see the values filled
               }
             }}
           />
@@ -286,39 +284,36 @@ function ComparisonToolContent() {
       )}
 
       {!loading && data && (
-        <motion.div 
+        <div
           ref={reportRef}
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
-          className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-ink/10 dark:border-white/10 pt-8 mt-8 bg-white dark:bg-gray-900"
+          className="section-enter grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-border pt-6 mt-6 bg-card"
         >
-          <div className="bg-slate-50 dark:bg-gray-800 p-6 rounded-lg border border-ink/5 dark:border-white/5 shadow-sm">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-300">
+          <div className="bg-muted/30 p-6 rounded-xl border border-border">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                 {data.entity1.type === "judge" ? <Scale className="w-5 h-5" /> : <Users className="w-5 h-5" />}
               </div>
               <div>
-                <h4 className="font-bold text-ink dark:text-white uppercase text-sm">{data.entity1.type}</h4>
-                <p className="text-ink/60 dark:text-white/60 text-sm">ID: {data.entity1.id}</p>
+                <h4 className="font-semibold text-foreground uppercase text-xs tracking-wider">{data.entity1.type}</h4>
+                <p className="font-mono text-muted-foreground text-sm">ID: {data.entity1.id}</p>
               </div>
             </div>
             {renderStats(data.entity1.type, data.entity1.stats)}
           </div>
 
-          <div className="bg-slate-50 dark:bg-gray-800 p-6 rounded-lg border border-ink/5 dark:border-white/5 shadow-sm">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-full bg-orange-100 dark:bg-orange-900 flex items-center justify-center text-orange-600 dark:text-orange-300">
+          <div className="bg-muted/30 p-6 rounded-xl border border-border">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
                 {data.entity2.type === "judge" ? <Scale className="w-5 h-5" /> : <Users className="w-5 h-5" />}
               </div>
               <div>
-                <h4 className="font-bold text-ink dark:text-white uppercase text-sm">{data.entity2.type}</h4>
-                <p className="text-ink/60 dark:text-white/60 text-sm">ID: {data.entity2.id}</p>
+                <h4 className="font-semibold text-foreground uppercase text-xs tracking-wider">{data.entity2.type}</h4>
+                <p className="font-mono text-muted-foreground text-sm">ID: {data.entity2.id}</p>
               </div>
             </div>
             {renderStats(data.entity2.type, data.entity2.stats)}
           </div>
-        </motion.div>
+        </div>
       )}
     </div>
   );

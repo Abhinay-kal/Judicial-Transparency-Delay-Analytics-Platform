@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, HeartHandshake, Scale, IndianRupee, ShieldCheck, Wallet } from 'lucide-react';
+import { API_BASE } from '@/components/api';
 
 interface SupportModalProps {
   isOpen: boolean;
@@ -55,7 +56,8 @@ export default function SupportModal({ isOpen, onClose, caseId, caseName = "Targ
           donor_email: formData.get('email') as string
         };
         
-        const res = await fetch(`http://localhost:8000/api/bounties/create`, {
+        const apiRoot = API_BASE.replace(/\/api\/v1$/, '/api');
+        const res = await fetch(`${apiRoot}/bounties/create`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -74,7 +76,8 @@ export default function SupportModal({ isOpen, onClose, caseId, caseName = "Targ
           message: formData.get('message') as string
         };
         
-        const res = await fetch(`http://localhost:8000/api/support/campaign/${caseId}/pledge`, {
+        const apiRoot = API_BASE.replace(/\/api\/v1$/, '/api');
+        const res = await fetch(`${apiRoot}/support/campaign/${caseId}/pledge`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)

@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Clock, CheckCircle2, AlertCircle, Calendar, FileText, Scale } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Calendar, FileText, Scale } from 'lucide-react';
 import { ErrorBoundary } from './ErrorBoundary';
+import { API_BASE } from '@/components/api';
 
 interface TimelineEvent {
   id: string;
@@ -35,11 +35,11 @@ const getEventIcon = (type: TimelineEvent['type']) => {
 
 const getEventColor = (type: TimelineEvent['type']) => {
   switch (type) {
-    case 'filing': return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-800';
-    case 'hearing': return 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 border-purple-200 dark:border-purple-800';
-    case 'adjournment': return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-red-200 dark:border-red-800';
-    case 'judgment': return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800';
-    default: return 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400 border-gray-200 dark:border-gray-700';
+    case 'filing': return 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20';
+    case 'hearing': return 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20';
+    case 'adjournment': return 'bg-destructive/10 text-destructive border-destructive/20';
+    case 'judgment': return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20';
+    default: return 'bg-muted text-muted-foreground border-border';
   }
 };
 
@@ -53,7 +53,7 @@ function CaseTimelineInner() {
     if (!cid) return;
     setIsLoading(true);
     try {
-      const res = await fetch(`http://localhost:8000/api/cases/${cid}/timeline`);
+      const res = await fetch(`${API_BASE}/cases/${cid}/timeline`);
       if (res.ok) {
         const data = await res.json();
         // map hearing items to TimelineEvent format
@@ -85,76 +85,74 @@ function CaseTimelineInner() {
   }, [activeId]);
 
   return (
-    <div className="bg-white dark:bg-ink p-6 rounded-xl border border-ink/10 dark:border-white/10 shadow-sm flex flex-col h-[500px]">
-      <div className="flex justify-between items-center mb-6">
+    <div className="bg-card text-card-foreground p-6 rounded-xl border border-border flex flex-col h-[500px]">
+      <div className="flex justify-between items-center mb-6 gap-4">
         <div>
-          <h3 className="font-semibold text-lg">Case Journey Timeline</h3>
-          <p className="text-sm text-ink/60 dark:text-white/60">Chronological history of case progression.</p>
+          <h3 className="font-semibold text-base text-foreground">Case Journey Timeline</h3>
+          <p className="text-sm text-muted-foreground">Chronological history of case progression.</p>
         </div>
-        
-        <div className="flex items-center space-x-2">
-          <input 
-            type="number" 
+
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
             value={caseIdInput}
             onChange={e => setCaseIdInput(e.target.value)}
-            className="w-20 px-2 py-1 text-sm border border-ink/20 rounded dark:bg-ink dark:text-white"
+            className="w-20 px-2.5 py-1.5 text-sm font-mono tabular-nums border border-input rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             placeholder="Case ID"
           />
-          <button 
+          <button
             onClick={() => setActiveId(caseIdInput)}
-            className="px-3 py-1 bg-ocean text-white text-sm rounded hover:bg-ocean/90"
+            className="btn-press px-3 py-1.5 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:bg-primary/90 transition-colors"
           >
             Load
           </button>
         </div>
       </div>
 
-      <div className="relative flex-1 overflow-y-auto pr-4 scrollbar-thin scrollbar-thumb-ink/20 dark:scrollbar-thumb-white/20">
+      <div className="relative flex-1 overflow-y-auto pr-2">
         {isLoading ? (
-          <div className="text-center py-10 text-ink/50">Loading timeline...</div>
+          <div className="text-center py-10 text-sm text-muted-foreground">Loading timeline...</div>
         ) : events.length === 0 ? (
-          <div className="text-center py-10 text-ink/50">No timeline events found for Case ID {activeId}.</div>
+          <div className="text-center py-10 text-sm text-muted-foreground">No timeline events found for Case ID {activeId}.</div>
         ) : (
-          <div className="space-y-6">
-            <div className="absolute left-[15px] top-4 bottom-4 w-0.5 bg-ink/10 dark:bg-white/10 z-0"></div>
-            
+          <div className="space-y-4">
             {events.map((event, index) => (
-            <motion.div
-              key={event.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.15, duration: 0.4 }}
-              className="flex gap-4"
-            >
-              <div className="flex flex-col items-center mt-1">
-                <div className={`flex h-10 w-10 items-center justify-center rounded-full border-2 bg-white dark:bg-ink shadow-sm ${getEventColor(event.type)}`}>
-                  {getEventIcon(event.type)}
+              <div
+                key={event.id}
+                className="flex gap-4"
+              >
+                <div className="flex flex-col items-center mt-0.5">
+                  <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-card ${getEventColor(event.type)}`}>
+                    {getEventIcon(event.type)}
+                  </div>
+                  {index < events.length - 1 && events[index + 1].durationFromPrevious !== undefined && (
+                    <div className="my-1.5 flex items-center justify-center">
+                      <span className="font-mono tabular-nums text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                        +{events[index + 1].durationFromPrevious}d
+                      </span>
+                    </div>
+                  )}
                 </div>
-                {index < events.length - 1 && events[index + 1].durationFromPrevious && (
-                  <div className="my-1 flex items-center justify-center h-full w-full">
-                    <span className="text-[10px] font-medium text-ink/40 dark:text-white/40 bg-white dark:bg-ink px-1 rounded">
-                      {events[index + 1].durationFromPrevious}d
+
+                <div className="flex-1 rounded-xl border border-border bg-muted/20 p-4">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <h4 className="font-medium text-sm text-foreground">{event.title}</h4>
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      {new Date(event.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
                   </div>
-                )}
-              </div>
-              
-              <div className={`flex-1 rounded-xl border p-4 ${getEventColor(event.type).replace('text-', 'border-').replace('bg-', 'bg-').split(' ')[0]} bg-opacity-50 dark:bg-opacity-20 backdrop-blur-sm`}>
-                <div className="flex items-center justify-between mb-1">
-                  <h3 className="font-medium dark:text-white">{event.title}</h3>
-                  <span className="text-xs text-ink/50 dark:text-white/50">{new Date(event.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                  <p className="text-sm text-muted-foreground">{event.description}</p>
+                  {event.type === 'adjournment' && (
+                    <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                      <AlertCircle size={12} />
+                      <span>Delay Detected</span>
+                    </div>
+                  )}
                 </div>
-                <p className="text-sm text-ink/70 dark:text-white/70">{event.description}</p>
-                {event.type === 'adjournment' && (
-                  <div className="mt-2 inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/40 dark:text-red-400">
-                    <AlertCircle size={12} />
-                    <span>Delay Detected</span>
-                  </div>
-                )}
               </div>
-            </motion.div>
-          ))}
-        </div>)}
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

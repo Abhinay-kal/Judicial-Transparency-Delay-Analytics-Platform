@@ -1,17 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Scale, IndianRupee, ShieldCheck, Clock, FileText, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Scale, IndianRupee, ShieldCheck, Clock, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
+import { toast } from 'sonner';
+import { API_BASE } from '@/components/api';
 
-interface Bounty {
-  id: number;
-  case_id: number;
-  title: string;
-  description: string;
-  reward_amount_inr: number;
-  status?: string;
-}
+const BOUNTIES_API = `${API_BASE.replace(/\/api\/v1$/, '')}/api/bounties`;
 
 export default function LawStudentGigBoard() {
   const [activeTab, setActiveTab] = useState<'open' | 'mine'>('open');
@@ -20,16 +15,15 @@ export default function LawStudentGigBoard() {
   const [studentProfile, setStudentProfile] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Hardcoded for demo since we don't have auth
   const STUDENT_ID = 1;
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setIsLoading(true);
     try {
       const [openRes, mineRes, profileRes] = await Promise.all([
-        fetch('http://localhost:8000/api/bounties/open'),
-        fetch(`http://localhost:8000/api/bounties/student/${STUDENT_ID}`),
-        fetch(`http://localhost:8000/api/bounties/student/${STUDENT_ID}/profile`)
+        fetch(`${BOUNTIES_API}/open`),
+        fetch(`${BOUNTIES_API}/student/${STUDENT_ID}`),
+        fetch(`${BOUNTIES_API}/student/${STUDENT_ID}/profile`)
       ]);
       if (openRes.ok) setOpenBounties(await openRes.json());
       if (mineRes.ok) setMyBounties(await mineRes.json());
@@ -39,197 +33,216 @@ export default function LawStudentGigBoard() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const handleClaim = async (taskId: number) => {
     try {
-      const res = await fetch(`http://localhost:8000/api/bounties/${taskId}/claim?student_id=${STUDENT_ID}`, {
+      const res = await fetch(`${BOUNTIES_API}/${taskId}/claim?student_id=${STUDENT_ID}`, {
         method: 'POST'
       });
       if (res.ok) {
-        alert("Bounty claimed successfully!");
+        toast.success('Bounty claimed successfully');
         fetchData();
       }
     } catch (e) {
       console.error(e);
+      toast.error('Failed to claim bounty');
     }
   };
 
   const handleSubmitWork = async (taskId: number) => {
-    const text = prompt("Enter your legal research or draft text to submit:");
+    const text = prompt('Enter your legal research or draft text to submit:');
     if (!text) return;
-    
+
     try {
       const payload = { submission_text: text };
-      const res = await fetch(`http://localhost:8000/api/bounties/${taskId}/submit?student_id=${STUDENT_ID}`, {
+      const res = await fetch(`${BOUNTIES_API}/${taskId}/submit?student_id=${STUDENT_ID}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
-        alert("Work submitted for review!");
+        toast.success('Work submitted for review');
         fetchData();
       }
     } catch (e) {
       console.error(e);
+      toast.error('Failed to submit work');
     }
   };
 
-  // Calculate totals from myBounties
-  const totalEarned = myBounties.filter(b => b.status === 'COMPLETED').reduce((acc, curr) => acc + curr.reward_amount_inr, 0);
-  const totalCompleted = myBounties.filter(b => b.status === 'COMPLETED').length;
+  const totalEarned = myBounties
+    .filter((b) => b.status === 'COMPLETED')
+    .reduce((acc, curr) => acc + curr.reward_amount_inr, 0);
+  const totalCompleted = myBounties.filter((b) => b.status === 'COMPLETED').length;
 
   return (
-    <div className="min-h-screen bg-black text-white p-6 md:p-12 font-mono">
-      <div className="max-w-6xl mx-auto space-y-8">
-        
-        {/* Navigation */}
-        <div className="flex items-center gap-4 text-zinc-400 text-sm mb-12">
-          <Link href="/hub" className="hover:text-white transition-colors">&larr; Back to Hub</Link>
-        </div>
+    <div className="route-shell space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <Link href="/hub" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+          &larr; Back to Operations Hub
+        </Link>
+      </div>
 
-        {/* Header / Student Profile Mockup */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-            <Scale className="w-48 h-48" />
+      {/* Header / Student Profile */}
+      <div className="bg-card border border-border rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
+        <div className="flex items-center gap-4 relative z-10">
+          <div className="w-14 h-14 bg-primary/10 text-primary rounded-xl flex items-center justify-center border border-primary/20 shrink-0">
+            <Scale className="w-6 h-6" />
           </div>
-          
-          <div className="flex items-center gap-4 relative z-10">
-            <div className="w-16 h-16 bg-gradient-to-br from-zinc-800 to-zinc-900 rounded-full flex items-center justify-center border border-zinc-700 shadow-xl">
-              <span className="text-xl font-bold">{studentProfile?.name?.split(' ').map((n: string) => n[0]).join('') || 'ST'}</span>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-semibold text-foreground">{studentProfile?.name || 'Law Student Contributor'}</h1>
+              {studentProfile && <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold">{studentProfile?.name }</h1>
-                {studentProfile && <ShieldCheck className="w-5 h-5 text-green-500"  />}
-              </div>
-              <p className="text-zinc-400 text-sm">{studentProfile?.university } • Class of {studentProfile?.graduation_year }</p>
-              <div className="flex items-center gap-3 mt-1">
-                {studentProfile && (
-                  <span className="text-yellow-500 text-xs">★ {studentProfile.rating.toFixed(1)} ({studentProfile.total_ratings_count} reviews)</span>
-                )}
-                <span className="text-zinc-500 text-[10px] bg-black px-2 py-0.5 rounded border border-zinc-800 font-mono tracking-widest">
-                  Wallet: {studentProfile?.wallet_address || 'Not Connected'}
+            <p className="text-muted-foreground text-sm">
+              {studentProfile?.university || 'Legal Aid Clinic'} • Class of {studentProfile?.graduation_year || '2026'}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 mt-1.5">
+              {studentProfile && (
+                <span className="font-mono text-amber-600 dark:text-amber-400 text-xs">
+                  ★ {studentProfile.rating.toFixed(1)} ({studentProfile.total_ratings_count} reviews)
                 </span>
-              </div>
-            </div>
-          </div>
-          
-          <div className="flex gap-6 relative z-10">
-            <div className="text-right">
-              <p className="text-xs text-zinc-500 uppercase tracking-widest mb-1">Total Earned</p>
-              <p className="text-2xl font-bold text-green-400 flex items-center gap-1">
-                <IndianRupee className="w-5 h-5" /> {totalEarned.toFixed(2)}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-zinc-500 uppercase tracking-widest mb-1">Tasks Done</p>
-              <p className="text-2xl font-bold text-white">{totalCompleted}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Content Area */}
-        <div className="space-y-6">
-          <div className="flex items-center gap-4 border-b border-zinc-800">
-            <button 
-              onClick={() => setActiveTab('open')}
-              className={`pb-4 px-4 font-bold uppercase tracking-widest text-sm transition-colors ${activeTab === 'open' ? 'text-red-500 border-b-2 border-red-500' : 'text-zinc-500 hover:text-zinc-300'}`}
-            >
-              Open Bounties
-            </button>
-            <button 
-              onClick={() => setActiveTab('mine')}
-              className={`pb-4 px-4 font-bold uppercase tracking-widest text-sm transition-colors ${activeTab === 'mine' ? 'text-red-500 border-b-2 border-red-500' : 'text-zinc-500 hover:text-zinc-300'}`}
-            >
-              My Tasks
-            </button>
-          </div>
-
-          {isLoading ? (
-            <div className="py-20 text-center text-zinc-500 animate-pulse">Loading bounties...</div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {activeTab === 'open' ? (
-                openBounties.length === 0 ? (
-                  <div className="col-span-full py-20 text-center text-zinc-500 border border-dashed border-zinc-800 rounded-xl">
-                    No open bounties at the moment. Check back later!
-                  </div>
-                ) : (
-                  openBounties.map(bounty => (
-                    <div key={bounty.id} className="bg-[#0a0a0a] border border-zinc-800 rounded-xl p-6 flex flex-col hover:border-zinc-700 transition-colors group">
-                      <div className="flex justify-between items-start mb-4">
-                        <span className="bg-zinc-900 text-zinc-400 text-[10px] px-2 py-1 rounded uppercase tracking-wider font-bold">Case #{bounty.case_id}</span>
-                        <span className="text-green-500 font-bold flex items-center">
-                          <IndianRupee className="w-4 h-4" /> {bounty.reward_amount_inr}
-                        </span>
-                      </div>
-                      <h3 className="text-lg font-bold mb-2">{bounty.title}</h3>
-                      <p className="text-sm text-zinc-500 mb-6 flex-1 line-clamp-3">{bounty.description}</p>
-                      
-                      <button 
-                        onClick={() => handleClaim(bounty.id)}
-                        className="w-full bg-zinc-900 text-white font-bold py-2 rounded border border-zinc-800 hover:bg-white hover:text-black hover:border-white transition-all uppercase text-xs tracking-wider"
-                      >
-                        Claim Bounty
-                      </button>
-                    </div>
-                  ))
-                )
-              ) : (
-                myBounties.length === 0 ? (
-                  <div className="col-span-full py-20 text-center text-zinc-500 border border-dashed border-zinc-800 rounded-xl">
-                    You haven&apos;t claimed any tasks yet.
-                  </div>
-                ) : (
-                  myBounties.map(bounty => (
-                    <div key={bounty.id} className="bg-[#0a0a0a] border border-zinc-800 rounded-xl p-6 flex flex-col">
-                      <div className="flex justify-between items-start mb-4">
-                        <span className={`text-[10px] px-2 py-1 rounded uppercase tracking-wider font-bold ${
-                          bounty.status === 'COMPLETED' ? 'bg-green-950 text-green-500' :
-                          bounty.status === 'IN_REVIEW' ? 'bg-yellow-950 text-yellow-500' :
-                          'bg-zinc-900 text-zinc-400'
-                        }`}>
-                          {bounty.status}
-                        </span>
-                        <span className="text-green-500 font-bold flex items-center">
-                          <IndianRupee className="w-4 h-4" /> {bounty.reward_amount_inr}
-                        </span>
-                      </div>
-                      <h3 className="text-lg font-bold mb-2">{bounty.title}</h3>
-                      <p className="text-sm text-zinc-500 mb-6 flex-1 line-clamp-2">{bounty.description}</p>
-                      
-                      {bounty.status === 'CLAIMED' && (
-                        <button 
-                          onClick={() => handleSubmitWork(bounty.id)}
-                          className="w-full bg-red-600 text-white font-bold py-2 rounded hover:bg-red-700 transition-colors uppercase text-xs tracking-wider"
-                        >
-                          Submit Work
-                        </button>
-                      )}
-                      
-                      {bounty.status === 'IN_REVIEW' && (
-                        <button disabled className="w-full bg-zinc-900 text-zinc-500 font-bold py-2 rounded border border-zinc-800 cursor-not-allowed uppercase text-xs tracking-wider flex justify-center items-center gap-2">
-                          <Clock className="w-4 h-4" /> Under Review
-                        </button>
-                      )}
-                      
-                      {bounty.status === 'COMPLETED' && (
-                        <button disabled className="w-full bg-green-950 border border-green-900 text-green-500 font-bold py-2 rounded cursor-not-allowed uppercase text-xs tracking-wider flex justify-center items-center gap-2">
-                          <CheckCircle className="w-4 h-4" /> Paid Out
-                        </button>
-                      )}
-                    </div>
-                  ))
-                )
               )}
+              <span className="text-muted-foreground text-[11px] bg-muted px-2 py-0.5 rounded border border-border font-mono">
+                Wallet: {studentProfile?.wallet_address || 'Not Connected'}
+              </span>
             </div>
-          )}
+          </div>
         </div>
+
+        <div className="flex gap-6 relative z-10">
+          <div className="text-left md:text-right">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Earned</p>
+            <p className="font-mono tabular-nums text-2xl font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
+              <IndianRupee className="w-4 h-4" /> {totalEarned.toFixed(2)}
+            </p>
+          </div>
+          <div className="text-left md:text-right">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Tasks Done</p>
+            <p className="font-mono tabular-nums text-2xl font-semibold text-foreground">{totalCompleted}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="space-y-6">
+        <div className="flex items-center gap-2 border-b border-border">
+          <button
+            onClick={() => setActiveTab('open')}
+            className={`pb-3 px-4 font-medium text-sm transition-colors border-b-2 -mb-px ${
+              activeTab === 'open'
+                ? 'text-primary border-primary'
+                : 'text-muted-foreground border-transparent hover:text-foreground'
+            }`}
+          >
+            Open Bounties
+          </button>
+          <button
+            onClick={() => setActiveTab('mine')}
+            className={`pb-3 px-4 font-medium text-sm transition-colors border-b-2 -mb-px ${
+              activeTab === 'mine'
+                ? 'text-primary border-primary'
+                : 'text-muted-foreground border-transparent hover:text-foreground'
+            }`}
+          >
+            My Tasks
+          </button>
+        </div>
+
+        {isLoading ? (
+          <div className="py-16 text-center text-sm text-muted-foreground animate-pulse">Loading bounties...</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {activeTab === 'open' ? (
+              openBounties.length === 0 ? (
+                <div className="col-span-full py-16 text-center text-sm text-muted-foreground border border-dashed border-border rounded-xl">
+                  No open bounties at the moment. Check back later.
+                </div>
+              ) : (
+                openBounties.map((bounty) => (
+                  <div key={bounty.id} className="bg-card border border-border rounded-xl p-5 flex flex-col hover:border-primary/40 transition-colors">
+                    <div className="flex justify-between items-start mb-3">
+                      <span className="bg-muted text-muted-foreground text-xs px-2 py-0.5 rounded font-mono">
+                        Case #{bounty.case_id}
+                      </span>
+                      <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold flex items-center text-sm">
+                        <IndianRupee className="w-3.5 h-3.5" /> {bounty.reward_amount_inr}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-semibold text-foreground mb-1.5">{bounty.title}</h3>
+                    <p className="text-sm text-muted-foreground mb-5 flex-1 line-clamp-3">{bounty.description}</p>
+
+                    <button
+                      onClick={() => handleClaim(bounty.id)}
+                      className="btn-press w-full bg-primary text-primary-foreground font-medium py-2 rounded-lg hover:bg-primary/90 transition-colors text-xs uppercase tracking-wider"
+                    >
+                      Claim Bounty
+                    </button>
+                  </div>
+                ))
+              )
+            ) : myBounties.length === 0 ? (
+              <div className="col-span-full py-16 text-center text-sm text-muted-foreground border border-dashed border-border rounded-xl">
+                You haven&apos;t claimed any tasks yet.
+              </div>
+            ) : (
+              myBounties.map((bounty) => (
+                <div key={bounty.id} className="bg-card border border-border rounded-xl p-5 flex flex-col">
+                  <div className="flex justify-between items-start mb-3">
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded font-medium uppercase tracking-wider ${
+                        bounty.status === 'COMPLETED'
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                          : bounty.status === 'IN_REVIEW'
+                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                          : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {bounty.status}
+                    </span>
+                    <span className="font-mono tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold flex items-center text-sm">
+                      <IndianRupee className="w-3.5 h-3.5" /> {bounty.reward_amount_inr}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-semibold text-foreground mb-1.5">{bounty.title}</h3>
+                  <p className="text-sm text-muted-foreground mb-5 flex-1 line-clamp-2">{bounty.description}</p>
+
+                  {bounty.status === 'CLAIMED' && (
+                    <button
+                      onClick={() => handleSubmitWork(bounty.id)}
+                      className="btn-press w-full bg-primary text-primary-foreground font-medium py-2 rounded-lg hover:bg-primary/90 transition-colors text-xs uppercase tracking-wider"
+                    >
+                      Submit Work
+                    </button>
+                  )}
+
+                  {bounty.status === 'IN_REVIEW' && (
+                    <button
+                      disabled
+                      className="w-full bg-muted text-muted-foreground font-medium py-2 rounded-lg border border-border cursor-not-allowed text-xs uppercase tracking-wider flex justify-center items-center gap-2"
+                    >
+                      <Clock className="w-3.5 h-3.5" /> Under Review
+                    </button>
+                  )}
+
+                  {bounty.status === 'COMPLETED' && (
+                    <button
+                      disabled
+                      className="w-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-medium py-2 rounded-lg cursor-not-allowed text-xs uppercase tracking-wider flex justify-center items-center gap-2"
+                    >
+                      <CheckCircle className="w-3.5 h-3.5" /> Paid Out
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

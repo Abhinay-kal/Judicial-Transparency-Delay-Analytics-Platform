@@ -82,12 +82,12 @@ export function DraggableDashboard({ children, id }: DraggableDashboardProps) {
                     className={`relative group ${snapshot.isDragging ? 'z-50 shadow-2xl opacity-90' : ''}`}
                     style={provided.draggableProps.style}
                   >
-                    <div 
+                    <div
                       {...provided.dragHandleProps}
-                      className="absolute top-2 right-2 p-2 bg-ink/5 dark:bg-white/5 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing z-10"
+                      className="absolute top-2 right-2 p-2 bg-muted/80 rounded-md opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing z-10 border border-border"
                       title="Drag to reorder"
                     >
-                      <GripHorizontal className="w-4 h-4 text-ink/50 dark:text-white/50" />
+                      <GripHorizontal className="w-4 h-4 text-muted-foreground" />
                     </div>
                     {item.content}
                   </div>

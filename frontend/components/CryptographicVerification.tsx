@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { ShieldCheck, ShieldAlert, UploadCloud, Fingerprint, Lock, Search } from 'lucide-react';
+import { API_BASE } from '@/components/api';
 
 interface VerificationResult {
   evidence_id: number;
@@ -53,7 +54,8 @@ export function CryptographicVerification() {
       formData.append('evidence_id', evidenceId);
       formData.append('file', file);
       
-      const res = await fetch('http://localhost:8000/api/evidence/verify', {
+      const apiRoot = API_BASE.replace(/\/api\/v1$/, '/api');
+      const res = await fetch(`${apiRoot}/evidence/verify`, {
         method: 'POST',
         body: formData,
       });
@@ -111,7 +113,7 @@ export function CryptographicVerification() {
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleFileDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${file ? 'border-green-900/50 bg-green-950/10' : 'border-zinc-800 hover:border-zinc-600 bg-zinc-900/30'}`}
+                className={`border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-colors ${file ? 'border-green-900/50 bg-green-950/10' : 'border-zinc-800 hover:border-zinc-600 bg-zinc-900/30'}`}
               >
                 <input 
                   type="file" 

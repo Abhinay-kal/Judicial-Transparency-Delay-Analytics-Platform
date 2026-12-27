@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, Users, X, Send, UserCircle } from 'lucide-react';
+import { API_BASE } from '@/components/api';
 
 interface Comment {
   id: string;
@@ -19,7 +20,7 @@ export default function CollaborationPanel() {
   // Fetch from DB
   useEffect(() => {
     if (isOpen) {
-      fetch('http://localhost:8000/api/v1/collaboration/notes')
+      fetch(`${API_BASE}/collaboration/notes`)
         .then(res => res.json())
         .then(data => setComments(data || []))
         .catch(console.error);
@@ -30,7 +31,7 @@ export default function CollaborationPanel() {
     if (!newComment.trim()) return;
     
     try {
-      const res = await fetch('http://localhost:8000/api/v1/collaboration/notes', {
+      const res = await fetch(`${API_BASE}/collaboration/notes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_name: 'You', text: newComment })

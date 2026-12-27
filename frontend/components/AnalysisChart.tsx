@@ -49,64 +49,71 @@ export function AnalysisChart({ features, probability }: AnalysisChartProps) {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm font-medium text-ink/70 mb-2">Feature Analysis</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">Feature Analysis</p>
         <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+          <BarChart data={data} margin={{ top: 16, right: 24, left: 0, bottom: 56 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
             <XAxis
               dataKey="name"
-              angle={-45}
+              angle={-35}
               textAnchor="end"
-              height={80}
-              tick={{ fontSize: 12, fill: "#666" }}
+              height={76}
+              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+              axisLine={false}
+              tickLine={false}
             />
             <YAxis
-              label={{ value: "Normalized Score (0-100)", angle: -90, position: "insideLeft" }}
-              tick={{ fontSize: 12 }}
+              label={{ value: "Normalized Score (0-100)", angle: -90, position: "insideLeft", style: { fill: "hsl(var(--muted-foreground))", fontSize: 11 } }}
+              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+              axisLine={false}
+              tickLine={false}
             />
             <Tooltip
+              cursor={{ fill: "hsl(var(--muted) / 0.4)" }}
               contentStyle={{
-                backgroundColor: "#fff",
-                border: "1px solid #e5e7eb",
-                borderRadius: "6px",
+                backgroundColor: "hsl(var(--popover))",
+                borderColor: "hsl(var(--border))",
+                borderRadius: "8px",
+                color: "hsl(var(--popover-foreground))",
+                fontSize: "12px",
               }}
               formatter={(value: number) => value.toFixed(2)}
             />
-            <Bar dataKey="value" fill="#0ea5e9" name="Observed" radius={[6, 6, 0, 0]} />
-            <Bar dataKey="baseline" fill="#e5e7eb" name="Baseline Avg" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="value" fill="hsl(var(--primary))" name="Observed" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="baseline" fill="hsl(var(--muted-foreground) / 0.35)" name="Baseline Avg" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
 
       {/* Feature Insights */}
       <div className="space-y-2 text-sm">
-        <p className="font-medium text-ink/70">Feature Insights</p>
-        <ul className="space-y-1 text-ink/60">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Feature Insights</p>
+        <ul className="space-y-1.5 text-muted-foreground">
           <li className="flex items-start gap-2">
-            <span className="text-blue-500 mt-1">•</span>
+            <span className="text-primary mt-1">•</span>
             <span>
-              <strong>Adjournment Density:</strong> {features.adjournment_density.toFixed(3)} - Frequency
+              <strong className="text-foreground">Adjournment Density:</strong> <span className="font-mono tabular-nums text-foreground">{features.adjournment_density.toFixed(3)}</span> - Frequency
               of adjournments relative to case age
             </span>
           </li>
           <li className="flex items-start gap-2">
-            <span className="text-blue-500 mt-1">•</span>
+            <span className="text-primary mt-1">•</span>
             <span>
-              <strong>Party Driven Score:</strong> {features.party_driven_score.toFixed(3)} - Proportion
+              <strong className="text-foreground">Party Driven Score:</strong> <span className="font-mono tabular-nums text-foreground">{features.party_driven_score.toFixed(3)}</span> - Proportion
               of adjournments requested by counsel
             </span>
           </li>
           <li className="flex items-start gap-2">
-            <span className="text-blue-500 mt-1">•</span>
+            <span className="text-primary mt-1">•</span>
             <span>
-              <strong>Dormancy CV:</strong> {features.dormancy_cv.toFixed(3)} - Variability in inactive
+              <strong className="text-foreground">Dormancy CV:</strong> <span className="font-mono tabular-nums text-foreground">{features.dormancy_cv.toFixed(3)}</span> - Variability in inactive
               periods between hearings
             </span>
           </li>
           <li className="flex items-start gap-2">
-            <span className="text-blue-500 mt-1">•</span>
+            <span className="text-primary mt-1">•</span>
             <span>
-              <strong>Bench Hunting Index:</strong> {features.bench_hunting_index.toFixed(3)} - Pattern of
+              <strong className="text-foreground">Bench Hunting Index:</strong> <span className="font-mono tabular-nums text-foreground">{features.bench_hunting_index.toFixed(3)}</span> - Pattern of
               reassignments to different benches
             </span>
           </li>

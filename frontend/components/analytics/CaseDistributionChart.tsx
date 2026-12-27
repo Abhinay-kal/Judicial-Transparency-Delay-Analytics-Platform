@@ -13,7 +13,7 @@ interface DistributionItem {
 
 import { useAnalyticsFilter } from "@/components/analytics/AnalyticsFilterContext";
 
-const COLORS = ["#245e6f", "#d1764f", "#a8d7cd", "#f4e7cf", "#10151f"];
+const COLORS = ["#245e6f", "#d1764f", "#0ea5e9", "#f59e0b", "#6366f1"];
 
 interface Props {
   groupBy?: "court" | "state";
@@ -55,7 +55,7 @@ export function CaseDistributionChart({ groupBy = "court" }: Props) {
   if (error) {
     return (
       <article className="card">
-        <div className="rounded-lg bg-clay/10 p-3 text-sm text-clay">
+        <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-sm text-destructive">
           Failed to load chart: {error}
         </div>
       </article>
@@ -68,10 +68,10 @@ export function CaseDistributionChart({ groupBy = "court" }: Props) {
 
   return (
     <article className="card">
-      <h3 className="mb-4 font-display text-lg">
+      <h3 className="mb-1 text-base font-semibold text-foreground">
         Cases by {groupBy === "court" ? "Court" : "State"}
       </h3>
-      <p className="mb-2 text-xs text-ink/60">Click a slice to filter the dashboard</p>
+      <p className="mb-3 text-xs text-muted-foreground">Click a slice to filter the dashboard</p>
       <ResponsiveContainer width="100%" height={300}>
         <PieChart>
           <Pie
@@ -79,8 +79,7 @@ export function CaseDistributionChart({ groupBy = "court" }: Props) {
             cx="50%"
             cy="50%"
             labelLine={false}
-            label={({ name, value }) => `${name}: ${value}`}
-            outerRadius={80}
+            outerRadius={88}
             fill="#8884d8"
             dataKey="value"
             onClick={(entry) => {
@@ -94,8 +93,16 @@ export function CaseDistributionChart({ groupBy = "court" }: Props) {
               <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
             ))}
           </Pie>
-          <Tooltip />
-          <Legend />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "hsl(var(--popover))",
+              borderColor: "hsl(var(--border))",
+              borderRadius: "8px",
+              color: "hsl(var(--popover-foreground))",
+              fontSize: "12px",
+            }}
+          />
+          <Legend wrapperStyle={{ fontSize: "12px" }} />
         </PieChart>
       </ResponsiveContainer>
     </article>

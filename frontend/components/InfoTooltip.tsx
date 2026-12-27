@@ -20,14 +20,14 @@ export function InfoTooltip({ id, content }: InfoTooltipProps) {
     <span className="inline-flex items-center ml-1">
       <Info
         size={14}
-        className="text-gray-400 hover:text-blue-500 cursor-help"
+        className="text-muted-foreground hover:text-foreground cursor-help transition-colors"
         data-tooltip-id={id}
         data-tooltip-content={content}
       />
       {mounted && (
         <Tooltip
           id={id}
-          className="max-w-xs z-50 text-sm !bg-gray-800 !text-white dark:!bg-gray-100 dark:!text-black"
+          className="max-w-xs z-50 text-xs !rounded-lg !border !border-border !bg-popover !text-popover-foreground !shadow-lg"
           place="top"
         />
       )}

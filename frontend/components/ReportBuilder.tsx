@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileDown, CheckSquare, Square, X, Download, Printer } from 'lucide-react';
 import { ErrorBoundary } from './ErrorBoundary';
+import { API_BASE } from '@/components/api';
 
 interface ReportSection {
   id: string;
@@ -31,7 +32,8 @@ function ReportBuilderInner() {
   const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      const res = await fetch('http://localhost:8000/api/cases/export');
+      const apiRoot = API_BASE.replace(/\/api\/v1$/, '/api');
+      const res = await fetch(`${apiRoot}/cases/export`);
       if (res.ok) {
         const data = await res.json();
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });

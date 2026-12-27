@@ -63,23 +63,23 @@ function AnalyticsPageInner() {
   return (
     <div className="route-shell space-y-6">
       <div>
-        <h1 className="font-display text-3xl text-ink">Analytics Dashboard</h1>
-        <p className="mt-1 text-sm text-ink/60">Comprehensive insights into case statistics and judicial performance</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Analytics Dashboard</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Comprehensive insights into case statistics and judicial performance</p>
       </div>
 
       <Suspense fallback={<div className="card h-20 animate-pulse" />}>
         <AnalyticsFilter onChange={handleFilterChange} defaultFilters={filters} />
       </Suspense>
 
-      <div className="flex flex-wrap gap-2 border-b border-ink/10">
+      <div className="flex flex-wrap gap-1 border-b border-border">
         {tabs.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`px-4 py-2 text-sm font-medium transition-colors ${
+            className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
               activeTab === tab.key
-                ? "border-b-2 border-ocean text-ocean"
-                : "text-ink/60 hover:text-ink"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             {tab.label}
@@ -139,7 +139,7 @@ export default function AnalyticsPage() {
     <Suspense
       fallback={
         <div className="route-shell space-y-6">
-          <div className="h-10 w-1/2 animate-pulse rounded-lg bg-ink/10" />
+          <div className="h-10 w-1/2 animate-pulse rounded-lg bg-muted" />
           <div className="grid gap-6">
             <div className="card h-80 animate-pulse" />
           </div>

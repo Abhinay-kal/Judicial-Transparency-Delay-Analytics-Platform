@@ -70,7 +70,7 @@ export function CourtPerformanceTable() {
   if (error) {
     return (
       <article className="card">
-        <div className="rounded-lg bg-clay/10 p-3 text-sm text-clay">
+        <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-sm text-destructive">
           Failed to load court performance: {error}
         </div>
       </article>
@@ -82,7 +82,7 @@ export function CourtPerformanceTable() {
       <article className="card">
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-10 animate-pulse rounded bg-ink/10 dark:bg-white/10" />
+            <div key={i} className="h-10 animate-pulse rounded bg-muted" />
           ))}
         </div>
       </article>
@@ -91,7 +91,7 @@ export function CourtPerformanceTable() {
 
   return (
     <article className="card overflow-hidden">
-      <h3 className="mb-4 font-display text-lg">Court Performance Metrics</h3>
+      <h3 className="mb-4 text-base font-semibold text-foreground">Court Performance Metrics</h3>
       <DataTable columns={columns} data={data} filename="court_performance.csv" />
     </article>
   );

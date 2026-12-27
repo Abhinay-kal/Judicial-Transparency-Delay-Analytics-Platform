@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import { FileText } from "lucide-react";
 import { API_BASE } from "@/components/api";
 
 export function OCRUploadPortal() {
@@ -67,14 +68,14 @@ export function OCRUploadPortal() {
   };
 
   return (
-    <div className="rounded-xl border border-ink/10 bg-white p-6 shadow-sm">
+    <div className="rounded-xl border border-border bg-card text-card-foreground p-6">
       <div className="mb-4">
-        <h3 className="font-display text-xl font-bold text-ink">Crowdsourced OCR Portal</h3>
-        <p className="mt-1 text-sm text-ink/60">Upload missing judgments (PDFs) to automatically parse and link to cases.</p>
+        <h3 className="text-lg font-semibold text-foreground">Crowdsourced OCR Portal</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Upload missing judgments (PDFs) to automatically parse and link to cases.</p>
       </div>
 
       <div
-        className="border-2 border-dashed border-ink/20 rounded-xl p-8 text-center cursor-pointer hover:bg-ink/5 transition-colors"
+        className="border-2 border-dashed border-border rounded-xl p-8 text-center cursor-pointer hover:bg-muted/40 transition-colors"
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
@@ -86,29 +87,31 @@ export function OCRUploadPortal() {
           accept=".pdf,application/pdf"
           onChange={handleFileChange}
         />
-        <div className="text-4xl mb-2">📄</div>
+        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <FileText className="h-5 w-5" />
+        </div>
         {file ? (
-          <p className="font-medium text-ink">{file.name}</p>
+          <p className="font-medium text-sm text-foreground">{file.name}</p>
         ) : (
           <div>
-            <p className="font-medium text-ink">Drag and drop a PDF file here</p>
-            <p className="text-sm text-ink/60 mt-1">or click to browse files</p>
+            <p className="font-medium text-sm text-foreground">Drag and drop a PDF file here</p>
+            <p className="text-xs text-muted-foreground mt-1">or click to browse files</p>
           </div>
         )}
       </div>
 
       {error && (
-        <div className="mt-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm">
+        <div className="mt-4 p-3 bg-destructive/10 border border-destructive/30 text-destructive rounded-lg text-sm">
           {error}
         </div>
       )}
 
       {result && (
-        <div className="mt-4 p-4 bg-green-50 rounded-lg border border-green-100">
-          <p className="font-semibold text-green-800">{result.message}</p>
-          <div className="mt-2 text-sm text-green-700 space-y-1">
-            <p><strong>Characters extracted:</strong> {result.extracted_text_length}</p>
-            <p><strong>Found CNRs:</strong> {result.found_cnrs.length > 0 ? result.found_cnrs.join(", ") : "None found"}</p>
+        <div className="mt-4 p-4 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
+          <p className="font-semibold text-sm text-emerald-700 dark:text-emerald-300">{result.message}</p>
+          <div className="mt-2 text-sm text-emerald-700/90 dark:text-emerald-300/90 space-y-1">
+            <p><strong>Characters extracted:</strong> <span className="font-mono tabular-nums">{result.extracted_text_length}</span></p>
+            <p><strong>Found CNRs:</strong> <span className="font-mono">{result.found_cnrs.length > 0 ? result.found_cnrs.join(", ") : "None found"}</span></p>
           </div>
         </div>
       )}
@@ -117,7 +120,7 @@ export function OCRUploadPortal() {
         <button
           onClick={handleUpload}
           disabled={!file || isUploading}
-          className="px-6 py-2 bg-ocean text-white rounded-lg font-semibold hover:bg-ocean/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="btn-press px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {isUploading ? "Uploading & Processing..." : "Upload PDF"}
         </button>

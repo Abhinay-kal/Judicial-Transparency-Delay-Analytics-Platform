@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, TrendingUp, Search, Network, Briefcase, IndianRupee } from 'lucide-react';
+import { API_BASE } from '@/components/api';
 
 interface AnomalyData {
   entity_node_id: number;
@@ -43,15 +44,16 @@ export function FinancialForensicsDashboard() {
     if (!targetId) return;
     setIsLoading(true);
     try {
+      const apiRoot = API_BASE.replace(/\/api\/v1$/, '/api');
       // 1. Fetch Wealth Anomalies
-      const anomalyRes = await fetch(`http://localhost:8000/api/forensics/wealth-anomalies/${targetId}`);
+      const anomalyRes = await fetch(`${apiRoot}/forensics/wealth-anomalies/${targetId}`);
       if (anomalyRes.ok) {
         const ad = await anomalyRes.json();
         setAnomalyData(ad);
       }
 
       // 2. Fetch Conflicts of Interest
-      const conflictRes = await fetch(`http://localhost:8000/api/forensics/conflicts/${targetId}`);
+      const conflictRes = await fetch(`${apiRoot}/forensics/conflicts/${targetId}`);
       if (conflictRes.ok) {
         const cd = await conflictRes.json();
         setConflictData(cd);

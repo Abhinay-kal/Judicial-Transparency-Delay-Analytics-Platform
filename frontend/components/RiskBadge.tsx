@@ -7,36 +7,32 @@ interface RiskBadgeProps {
 
 const riskConfig = {
   low: {
-    bg: "bg-green-100",
-    border: "border-green-300",
-    text: "text-green-900",
-    dot: "bg-green-500",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
+    text: "text-emerald-700 dark:text-emerald-400",
+    dot: "bg-emerald-500",
     label: "Low Risk",
-    icon: "✓",
   },
   moderate: {
-    bg: "bg-yellow-100",
-    border: "border-yellow-300",
-    text: "text-yellow-900",
-    dot: "bg-yellow-500",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/30",
+    text: "text-amber-700 dark:text-amber-400",
+    dot: "bg-amber-500",
     label: "Moderate Risk",
-    icon: "⚠",
   },
   high: {
-    bg: "bg-orange-100",
-    border: "border-orange-300",
-    text: "text-orange-900",
+    bg: "bg-orange-500/10",
+    border: "border-orange-500/30",
+    text: "text-orange-700 dark:text-orange-400",
     dot: "bg-orange-500",
     label: "High Risk",
-    icon: "!",
   },
   extreme: {
-    bg: "bg-red-100",
-    border: "border-red-300",
-    text: "text-red-900",
-    dot: "bg-red-500",
+    bg: "bg-rose-500/10",
+    border: "border-rose-500/30",
+    text: "text-rose-700 dark:text-rose-400",
+    dot: "bg-rose-500",
     label: "Extreme Risk",
-    icon: "⚡",
   },
 };
 
@@ -44,13 +40,11 @@ export function RiskBadge({ riskLevel, probability }: Readonly<RiskBadgeProps>) 
   const config = riskConfig[riskLevel];
 
   return (
-    <div className={`flex items-center gap-2 px-3 py-2 rounded-full border ${config.bg} ${config.border}`}>
+    <div className={`inline-flex items-center gap-2.5 rounded-full border px-3 py-1.5 ${config.bg} ${config.border}`}>
       <span className={`${config.dot} h-2 w-2 rounded-full`} />
       <div>
-        <p className={`text-sm font-semibold ${config.text}`}>
-          {config.icon} {config.label}
-        </p>
-        <p className={`text-xs ${config.text} opacity-75`}>
+        <p className={`text-xs font-semibold ${config.text}`}>{config.label}</p>
+        <p className={`font-mono text-[11px] tabular-nums ${config.text} opacity-80`}>
           {probability.toFixed(1)}% probability
         </p>
       </div>

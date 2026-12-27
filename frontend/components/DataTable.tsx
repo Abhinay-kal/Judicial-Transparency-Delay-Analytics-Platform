@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   useReactTable,
   getCoreRowModel,
@@ -45,10 +44,10 @@ export function DataTable<TData, TValue>({
   const exportCSV = () => {
     try {
       const headers = table.getAllLeafColumns().map(c => c.id).join(',');
-      const rows = table.getRowModel().rows.map(row => 
+      const rows = table.getRowModel().rows.map(row =>
         row.getVisibleCells().map(cell => cell.getValue()).join(',')
       ).join('\n');
-      
+
       const csv = `${headers}\n${rows}`;
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
@@ -56,35 +55,35 @@ export function DataTable<TData, TValue>({
       link.download = filename;
       link.click();
       toast.success('Data exported successfully');
-    } catch (e) {
+    } catch {
       toast.error('Failed to export data');
     }
   };
 
   return (
     <div className="w-full">
-      <div className="flex items-center justify-between mb-4">
-        <div className="relative w-64">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-ink/50 dark:text-white/50" />
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <input
             placeholder="Search all columns..."
             value={globalFilter ?? ''}
             onChange={(e) => setGlobalFilter(e.target.value)}
-            className="w-full pl-8 pr-4 py-2 bg-white dark:bg-gray-900 border border-ink/10 dark:border-white/10 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ocean"
+            className="w-full pl-9 pr-4 py-2 bg-background border border-input rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
         <button
           onClick={exportCSV}
-          className="flex items-center gap-2 px-3 py-2 text-sm bg-white dark:bg-gray-900 border border-ink/10 dark:border-white/10 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          className="btn-press inline-flex items-center gap-2 px-3 py-2 text-sm font-medium bg-card text-foreground border border-border rounded-lg hover:bg-muted/60 transition-colors"
         >
           <Download className="h-4 w-4" />
           Export CSV
         </button>
       </div>
 
-      <div className="rounded-md border border-ink/10 dark:border-white/10 overflow-hidden bg-white dark:bg-gray-900">
+      <div className="rounded-xl border border-border overflow-x-auto bg-card">
         <table className="w-full text-sm text-left">
-          <thead className="text-xs text-ink/60 dark:text-white/60 bg-gray-50 dark:bg-gray-950 border-b border-ink/10 dark:border-white/10 uppercase">
+          <thead className="text-xs font-medium text-muted-foreground bg-muted/40 border-b border-border uppercase tracking-wider">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -92,10 +91,10 @@ export function DataTable<TData, TValue>({
                     <th
                       key={header.id}
                       colSpan={header.colSpan}
-                      className="px-6 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                      className="px-5 py-3 cursor-pointer hover:bg-muted/60 transition-colors select-none"
                       onClick={header.column.getToggleSortingHandler()}
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         {header.isPlaceholder
                           ? null
                           : flexRender(
@@ -103,8 +102,8 @@ export function DataTable<TData, TValue>({
                               header.getContext()
                             )}
                         {{
-                          asc: <ArrowUp className="h-3 w-3" />,
-                          desc: <ArrowDown className="h-3 w-3" />,
+                          asc: <ArrowUp className="h-3.5 w-3.5 text-foreground" />,
+                          desc: <ArrowDown className="h-3.5 w-3.5 text-foreground" />,
                         }[header.column.getIsSorted() as string] ?? null}
                       </div>
                     </th>
@@ -113,39 +112,33 @@ export function DataTable<TData, TValue>({
               </tr>
             ))}
           </thead>
-          <tbody>
-            <AnimatePresence>
-              {table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row, index) => (
-                  <motion.tr
-                    key={row.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2, delay: Math.min(index * 0.05, 0.5) }}
-                    className="border-b border-ink/5 dark:border-white/5 hover:bg-ocean/5 dark:hover:bg-ocean/10 transition-colors"
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-6 py-4">
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </motion.tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={columns.length}
-                    className="h-24 text-center text-ink/50 dark:text-white/50"
-                  >
-                    No results.
-                  </td>
+          <tbody className="divide-y divide-border/60">
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <tr
+                  key={row.id}
+                  className="hover:bg-muted/30 transition-colors"
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id} className="px-5 py-3.5 text-foreground">
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
+                    </td>
+                  ))}
                 </tr>
-              )}
-            </AnimatePresence>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={columns.length}
+                  className="h-24 text-center text-muted-foreground"
+                >
+                  No results.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

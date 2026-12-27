@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
 import { useState, useEffect } from "react";
+import { Bookmark } from "lucide-react";
 import { toast } from "sonner";
-import { motion } from "framer-motion";
 
 type PinButtonProps = {
   id: string;
@@ -19,7 +19,7 @@ export default function PinButton({ id, type, title }: PinButtonProps) {
       try {
         const parsed = JSON.parse(stored);
         setIsPinned(parsed.some((item: any) => item.id === id && item.type === type));
-      } catch (e) {
+      } catch {
         // ignore
       }
     }
@@ -31,7 +31,9 @@ export default function PinButton({ id, type, title }: PinButtonProps) {
     if (stored) {
       try {
         items = JSON.parse(stored);
-      } catch (e) {}
+      } catch {
+        // ignore
+      }
     }
 
     if (isPinned) {
@@ -52,21 +54,17 @@ export default function PinButton({ id, type, title }: PinButtonProps) {
   };
 
   return (
-    <motion.button 
+    <button
+      type="button"
       onClick={togglePin}
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.9 }}
-      transition={{ type: "spring", stiffness: 400, damping: 17 }}
-      className={`text-xs px-2 py-1 rounded transition-colors border ${isPinned ? "bg-ocean text-white border-ocean" : "bg-transparent text-ink/70 border-ink/20 hover:bg-ink/5"}`}
+      className={`btn-press inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${
+        isPinned
+          ? "border-ocean bg-ocean text-white"
+          : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+      }`}
     >
-      <motion.span
-        initial={false}
-        animate={{ scale: isPinned ? [1, 1.2, 1] : 1 }}
-        transition={{ duration: 0.3 }}
-        className="inline-block"
-      >
-        {isPinned ? "Pinned 📌" : "Pin 📌"}
-      </motion.span>
-    </motion.button>
+      <Bookmark className={`h-3.5 w-3.5 ${isPinned ? "fill-current" : ""}`} />
+      <span>{isPinned ? "Pinned" : "Pin"}</span>
+    </button>
   );
 }

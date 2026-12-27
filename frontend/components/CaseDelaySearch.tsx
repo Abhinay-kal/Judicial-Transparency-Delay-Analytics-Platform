@@ -8,7 +8,7 @@ const DelayDetectionAnalysis = dynamic(
   () => import("./DelayDetectionAnalysis").then((module) => module.DelayDetectionAnalysis),
   {
     ssr: false,
-    loading: () => <div className="h-64 bg-ink/10 dark:bg-white/10 rounded-lg animate-pulse" />,
+    loading: () => <div className="h-64 bg-muted rounded-xl animate-pulse" />,
   }
 );
 
@@ -100,8 +100,8 @@ export function CaseDelaySearch() {
     <div className="space-y-4">
       {/* Search Form */}
       <div className="card">
-        <h3 className="font-semibold text-lg mb-4">Search Case for Delay Analysis</h3>
-        <form onSubmit={handleSearch} className="flex gap-2">
+        <h3 className="font-semibold text-base text-foreground mb-4">Search Case for Delay Analysis</h3>
+        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
             value={searchQuery}
@@ -110,21 +110,21 @@ export function CaseDelaySearch() {
               setError(null);
             }}
             placeholder="Enter numeric case ID to analyze, or search..."
-            className="flex-1 rounded-lg border border-ink/20 dark:border-white/20 bg-white dark:bg-gray-900 p-3 text-ink dark:text-white"
+            className="flex-1 rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             disabled={loading && !!selectedCaseId}
           />
           <button
             type="submit"
             disabled={(loading && !!selectedCaseId) || !searchQuery.trim()}
-            className="rounded-lg bg-ocean px-6 py-3 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-ocean/90 transition"
+            className="btn-press rounded-lg bg-primary px-5 py-2.5 text-sm text-primary-foreground font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors"
           >
             {loading && !!selectedCaseId ? "Analyzing..." : "Analyze"}
           </button>
         </form>
 
         {error && (
-          <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/50 rounded-lg">
-            <p className="text-sm text-red-900 dark:text-red-200">{error}</p>
+          <div className="mt-3 p-3 bg-destructive/10 border border-destructive/30 rounded-lg">
+            <p className="text-sm text-destructive">{error}</p>
           </div>
         )}
       </div>
@@ -132,9 +132,9 @@ export function CaseDelaySearch() {
       {/* Analysis Results for Specific Case */}
       {selectedCaseId && (
         <div>
-          <button 
+          <button
             onClick={() => setSelectedCaseId(null)}
-            className="mb-4 text-sm text-ocean hover:underline"
+            className="mb-4 text-sm text-primary hover:underline font-medium"
           >
             &larr; Back to case list
           </button>
@@ -145,30 +145,30 @@ export function CaseDelaySearch() {
       {/* Infinite Scrolling List of Cases (only show if not viewing a specific case) */}
       {!selectedCaseId && (
         <div className="space-y-3">
-          <h4 className="font-medium text-ink/70 dark:text-white/70">Recent Cases</h4>
+          <h4 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Recent Cases</h4>
           {cases.map((c) => (
-            <div 
-              key={c.id} 
-              className="card cursor-pointer hover:border-ocean transition-colors"
+            <div
+              key={c.id}
+              className="card cursor-pointer hover:border-primary/50 transition-colors"
               onClick={() => {
                 setSelectedCaseId(c.id);
                 setSearchQuery(c.id.toString());
               }}
             >
-              <h5 className="font-semibold">{c.title}</h5>
-              <p className="text-sm text-ink/60 dark:text-white/60">{c.description}</p>
+              <h5 className="font-semibold text-sm text-foreground">{c.title}</h5>
+              <p className="text-sm text-muted-foreground mt-0.5">{c.description}</p>
             </div>
           ))}
-          
+
           {/* Loading trigger for infinite scroll */}
           {hasMore && (
             <div ref={ref} className="py-6 flex justify-center">
-              <div className="h-6 w-6 rounded-full border-2 border-ocean border-t-transparent animate-spin" />
+              <div className="h-5 w-5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
             </div>
           )}
-          
+
           {!hasMore && cases.length > 0 && (
-            <div className="py-6 text-center text-sm text-ink/50 dark:text-white/50">
+            <div className="py-6 text-center text-xs text-muted-foreground">
               No more cases to load.
             </div>
           )}

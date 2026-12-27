@@ -138,7 +138,7 @@ export function WorkspaceManager() {
                       </button>
                       <button
                         onClick={() => handleDeleteWorkspace(workspace.id)}
-                        className="text-ink/40 opacity-0 group-hover:opacity-100 hover:text-red-500 dark:text-white/40 dark:hover:text-red-400 transition-all"
+                        className="text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive transition-[color,opacity]"
                       >
                         <Trash2 size={16} />
                       </button>

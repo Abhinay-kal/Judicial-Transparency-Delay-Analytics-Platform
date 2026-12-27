@@ -1,3 +1,19 @@
+## 2026-12-27 14:15 | Antigravity | Full frontend redesign with Civic Landing Page and semantic design system
+- Changed: frontend/tailwind.config.ts, frontend/app/layout.tsx, frontend/app/globals.css, frontend/components/*, frontend/app/*
+- Why: Replace legacy light-only styles, emojis, and hardcoded localhost:8000 fetches with a full-bleed `/` landing page, unified semantic tokens, light/dark parity, and `.btn-press` motion rules.
+- Verify: `docker compose up --build -d --no-deps frontend` passed (`next build`, `typedRoutes`, TS); browser verified `/`, `/hub`, `/search`, `/analytics`, `/heatmap`, `/open-data`, `/admin/population` in light/dark at `1440x900` & `390x844` with 0 console errors and 0 horizontal overflow.
+- Undo: Restore previous `frontend/` files from daily backup.
+- Risks/unknown: Secondary sub-routes (`/cases/[id]`, `/judges/[id]`, `/delay-detection`, `/gigs`, `/corrections`, `/admin/corrections`, `/admin/feedback`, `/admin/data-overview`) were compiled by `next build` but not individually opened in the browser.
+- Git: plain folder: daily backup
+
+## 2026-12-06 16:32 | Antigravity | Deploy Pendency.in to Neon, Render, Vercel, and configure Cloudflare DNS
+- Changed: backend/bootstrap.sh, backend/app/core/rate_limit.py, backend/requirements-render.txt, render.yaml
+- Why: Fix Render backend path/Redis startup issues, deploy API to Render Free and frontend to Vercel, and configure pendency.in DNS in Cloudflare.
+- Verify: `curl https://pendency-api.onrender.com/health` returned `{"status":"ok"}`; `curl https://pendency-in.vercel.app/hub` returned HTTP 200; Neon DB migrated and populated with live court cases.
+- Undo: Revert bootstrap.sh and rate_limit.py edits and remove render.yaml / backend/requirements-render.txt.
+- Risks/unknown: Domain India nameservers still need to be switched to blair.ns.cloudflare.com / newt.ns.cloudflare.com for pendency.in to resolve; Render Free sleeps after 15m idle.
+- Git: synced to Abhinay-kal/Judicial-Transparency-Delay-Analytics-Platform (main @ 17ab49c)
+
 ## 2026-12-06 14:25 | Antigravity | Fix 404 sidebar/sitemap routes and add free cloud deployment configs
 - Changed: frontend/app/layout.tsx, frontend/app/sitemap.ts, backend/app/main.py, backend/bootstrap.sh, backend/app/ingestion/pipeline.py, backend/scripts/run_ingestion_once.py, .gitignore, deploy/hf-space/Dockerfile, deploy/hf-space/README.md, .github/workflows/daily-ingestion.yml
 - Why: Replace 404 sidebar/sitemap links with valid Next.js routes, guard /inject-metrics in production, allow Redis-less startup/cron runs, and add HF Spaces + GitHub Actions deployment files.
@@ -12,6 +28,22 @@
 - Verify: `next build` passed; `curl` /health with Origin https://pendency.in, /robots.txt, /sitemap.xml, /hub passed; TestClient CORS checks passed; `pytest -p no:cacheprovider -q tests/test_ingestion.py app/tests/test_ingestion_integration_minimal.py` (44 passed).
 - Undo: Restore previous defaults/CORS (`*`), restore ticker in layout.tsx, delete robots.ts & sitemap.ts, and rebuild frontend.
 - Risks/unknown: Full backend pytest suite outside ingestion tests was not run; live DNS/Vercel/HF Spaces records still need to be added by the user.
+- Git: plain folder: daily backup
+
+## 2026-12-06 23:07 | Antigravity | Civic Editorial redesign of App Shell and /hub (100% live API data)
+- Changed: frontend/tailwind.config.ts, frontend/app/globals.css, frontend/app/layout.tsx, frontend/app/hub/page.tsx, frontend/components/AppShell.tsx, frontend/components/hub/OverviewView.tsx, frontend/components/CommandPalette.tsx, frontend/components/CommandPalette.css, frontend/components/ThemeToggle.tsx, frontend/components/PlainEnglishToggle.tsx
+- Why: Replace fictional /hub widgets and cluttered floating chrome with unified AppShell, real IBM Plex fonts, Emil Kowalski motion tokens, and 100% live API data.
+- Verify: `docker compose up --build -d --no-deps frontend` (next build + TypeScript passed); browser subagent verified desktop light/dark, live KPIs (135 cases), single ⌘K Command Palette (Escape closes), and mobile drawer.
+- Undo: Revert the listed frontend files and rebuild `frontend`.
+- Risks/unknown: Individual secondary routes (/cases/[id], /judges/[id], /gigs) still use their existing page layouts inside the new AppShell.
+- Git: plain folder: daily backup
+
+## 2026-12-06 17:17 | Antigravity | Fix all code-review findings (H-01..H-05, M-01..M-06, L-01..L-03)
+- Changed: backend/app/ingestion/pipeline.py, backend/app/scrapers/base.py, backend/app/utils/pdf_parser.py, backend/app/scrapers/sources/india_sources.py, backend/app/scrapers/sources/supreme_court.py, backend/app/services/normalization.py, backend/app/ingestion/source_specs.py, backend/.dockerignore, docker-compose.yml
+- Why: Fix health FSM bypass on fetch errors, Redis rate-limiter TTL race/leak, thread-unsafe cloudscraper session, SSRF href risk, Court/Judge concurrency race, soft-deleted Case resurrection, PDF handle leak, and duplicated PDF scraper code.
+- Verify: `pytest -p no:cacheprovider -q tests/test_ingestion.py app/tests/test_ingestion_integration_minimal.py app/tests/test_delay_normalization.py` (49 passed); live verification of 5 sources.
+- Undo: Revert the 9 modified files and run `docker compose up -d --remove-orphans`.
+- Risks/unknown: Dockerfiles still run as root with system-wide court CA trust; dedicated scrapers still fetch PDFs inside parse() rather than via pipeline callback.
 - Git: plain folder: daily backup
 
 ## 2026-12-06 13:52 | Antigravity | Upgrade Supreme Court and NCLT scrapers to parse live cause-list PDFs
