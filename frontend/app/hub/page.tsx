@@ -5,7 +5,7 @@ import Link from "next/link";
 import PinButton from "@/components/PinButton";
 import { usePathname, useSearchParams } from "next/navigation";
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { API_BASE } from "@/components/api";
+import { API_BASE, fetchJSONWithRetry } from "@/components/api";
 import { Breadcrumbs } from "@/components/hub/Breadcrumbs";
 import { JudgesDirectory } from "@/components/hub/JudgesDirectory";
 import { AdvocatesDirectory } from "@/components/hub/AdvocatesDirectory";
@@ -223,6 +223,8 @@ function UnifiedHubInner() {
   const [isLoadingPopulationDetail, setIsLoadingPopulationDetail] = useState(false);
   const [isTriggeringPopulation, setIsTriggeringPopulation] = useState(false);
   const [isLoadingPublic, setIsLoadingPublic] = useState(false);
+  const [isWakingUp, setIsWakingUp] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const inFlightRequests = useRef<Map<string, Promise<unknown>>>(new Map());
   const publicDataLoaded = useRef(false);
@@ -264,11 +266,7 @@ function UnifiedHubInner() {
     async function fetchJsonDedupInner<T>(key: string, url: string): Promise<T> {
       const existing = inFlightRequests.current.get(key);
       if (existing) return existing as Promise<T>;
-      const pending = (async () => {
-        const response = await fetch(url, { cache: "no-store" });
-        if (!response.ok) throw new Error(`Request failed for ${key}`);
-        return (await response.json()) as T;
-      })();
+      const pending = fetchJSONWithRetry<T>(url);
       inFlightRequests.current.set(key, pending as Promise<unknown>);
       try {
         return await pending;
@@ -281,12 +279,22 @@ function UnifiedHubInner() {
 
   const loadPublicOverview = useCallback(async () => {
     setIsLoadingPublic(true);
+    setApiError(null);
+    const wakeTimer = setTimeout(() => setIsWakingUp(true), 4000);
     try {
+      let statsFailed = false;
+      let casesFailed = false;
       const [statsPayload, casesPayload, flagsPayload, datasetsPayload, judgesPayload, advocatesPayload] =
         await Promise.all([
-          fetchJsonDedup<OverviewCourtStat[]>("stats.court", `${API_BASE}/stats/court`).catch(() => []),
+          fetchJsonDedup<OverviewCourtStat[]>("stats.court", `${API_BASE}/stats/court`).catch(() => {
+            statsFailed = true;
+            return [];
+          }),
           fetchJsonDedup<{ items: OverviewCaseItem[] }>("cases.recent", `${API_BASE}/cases?page=1&page_size=6`).catch(
-            () => ({ items: [] })
+            () => {
+              casesFailed = true;
+              return { items: [] };
+            }
           ),
           fetchJsonDedup<{ items: OverviewFlagItem[] }>("flags.first_page", `${API_BASE}/flags?page=1&page_size=8`).catch(
             () => ({ items: [] })
@@ -304,9 +312,14 @@ function UnifiedHubInner() {
       setDatasets(Array.isArray(datasetsPayload.items) ? datasetsPayload.items : []);
       setJudges(Array.isArray(judgesPayload) ? judgesPayload : []);
       setAdvocates(Array.isArray(advocatesPayload) ? advocatesPayload : []);
+      if (statsFailed && casesFailed) {
+        setApiError("Could not reach the backend API after retries. The server may still be waking up.");
+      }
     } catch {
-      setMessage("Failed to load overview data.");
+      setApiError("Failed to load overview data.");
     } finally {
+      clearTimeout(wakeTimer);
+      setIsWakingUp(false);
       setIsLoadingPublic(false);
     }
   }, [fetchJsonDedup]);
@@ -581,6 +594,9 @@ function UnifiedHubInner() {
             recentCases={recentCases}
             flags={flags}
             isLoading={isLoadingPublic}
+            isWakingUp={isWakingUp}
+            apiError={apiError}
+            onRetry={loadPublicOverview}
             onSelectSection={(next) => setSection(asSection(next))}
           />
         </div>

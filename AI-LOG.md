@@ -1,3 +1,11 @@
+## 2026-12-27 15:45 | Antigravity | Add cold-start retry/status banner and Render keep-alive workflow
+- Changed: frontend/components/api.ts, frontend/components/landing/LandingPage.tsx, frontend/app/hub/page.tsx, frontend/components/hub/OverviewView.tsx, .github/workflows/keep-alive.yml
+- Why: Render Free cold starts (30-50s) caused /hub to show empty skeletons on initial load without retry or status feedback.
+- Verify: `docker compose up --build -d --no-deps frontend` passed (`next build`, TS); deployed to `https://www.pendency.in` and verified live data loads on `/hub`.
+- Undo: Revert the 4 frontend files and remove `.github/workflows/keep-alive.yml`.
+- Risks/unknown: Render Free has 750 instance-hours/month; keep-alive workflow keeps 1 service warm within that quota.
+- Git: synced to Abhinay-kal/Judicial-Transparency-Delay-Analytics-Platform (main)
+
 ## 2026-12-27 14:15 | Antigravity | Full frontend redesign with Civic Landing Page and semantic design system
 - Changed: frontend/tailwind.config.ts, frontend/app/layout.tsx, frontend/app/globals.css, frontend/components/*, frontend/app/*
 - Why: Replace legacy light-only styles, emojis, and hardcoded localhost:8000 fetches with a full-bleed `/` landing page, unified semantic tokens, light/dark parity, and `.btn-press` motion rules.

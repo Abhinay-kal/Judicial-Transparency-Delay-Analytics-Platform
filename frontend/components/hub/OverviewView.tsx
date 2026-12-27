@@ -51,6 +51,9 @@ interface OverviewViewProps {
   recentCases: OverviewCaseItem[];
   flags: OverviewFlagItem[];
   isLoading: boolean;
+  isWakingUp?: boolean;
+  apiError?: string | null;
+  onRetry?: () => void;
   onSelectSection: (section: string) => void;
 }
 
@@ -118,6 +121,9 @@ export function OverviewView({
   recentCases,
   flags,
   isLoading,
+  isWakingUp = false,
+  apiError = null,
+  onRetry,
   onSelectSection,
 }: OverviewViewProps) {
   const totalCases = courtStats.reduce((sum, item) => sum + item.total_cases, 0);
@@ -134,6 +140,30 @@ export function OverviewView({
 
   return (
     <div className="space-y-8">
+      {(isWakingUp || apiError) && (
+        <div
+          role="status"
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+            apiError
+              ? "border-destructive/30 bg-destructive/10 text-destructive"
+              : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+          }`}
+        >
+          <span>
+            {apiError ?? "Waking up live backend API (Render Free cold starts can take 30–50s)..."}
+          </span>
+          {apiError && onRetry ? (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="btn-press rounded-lg border border-destructive/30 bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+            >
+              Retry now
+            </button>
+          ) : null}
+        </div>
+      )}
+
       {/* Tier 1: Live KPI Strip */}
       <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card">

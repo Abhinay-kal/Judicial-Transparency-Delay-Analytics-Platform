@@ -14,7 +14,7 @@ import {
   Search,
   Server,
 } from "lucide-react";
-import { API_BASE } from "@/components/api";
+import { API_BASE, fetchJSONWithRetry } from "@/components/api";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 type CourtStat = {
@@ -42,12 +42,8 @@ export function LandingPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch(`${API_BASE}/stats/court`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : []))
-        .catch(() => []),
-      fetch(`${API_BASE}/cases?page=1&page_size=5`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : { items: [] }))
-        .catch(() => ({ items: [] })),
+      fetchJSONWithRetry<CourtStat[]>(`${API_BASE}/stats/court`).catch(() => []),
+      fetchJSONWithRetry<{ items: CasePreview[] }>(`${API_BASE}/cases?page=1&page_size=5`).catch(() => ({ items: [] })),
     ]).then(([stats, casesPayload]) => {
       if (!active) return;
       setCourtStats(Array.isArray(stats) ? stats : []);
