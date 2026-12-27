@@ -1,3 +1,11 @@
+## 2026-12-27 16:05 | Antigravity | Apply Gazette & Docket art direction (DESIGN.md) and visual QA fixes
+- Changed: DESIGN.md, frontend/app/layout.tsx, frontend/app/globals.css, frontend/tailwind.config.ts, frontend/components/landing/LandingPage.tsx, frontend/components/hub/OverviewView.tsx, frontend/app/hub/page.tsx, frontend/components/DelayBarChart.tsx
+- Why: Establish Gazette & Docket visual identity (Newsreader + IBM Plex Sans/Mono, Gazette Indigo #1E3A8A / #60A5FA, Cause-List Docket Ledger) and fix dark-mode contrast, focus rings, X-axis labels, and tab wrapping.
+- Verify: `docker compose up --build -d --no-deps frontend` passed; browser QA on `/` and `/hub` at `1440x900` & `390x844` (light & dark) passed with 0 errors and 0 overflow; deployed to `https://www.pendency.in`.
+- Undo: Revert the listed files or run `npx vercel rollback`.
+- Risks/unknown: Long court names on `Pending Volume by Court` X-axis are abbreviated to 14 chars (`NCLAppellate T`, `HC Andhra Prad`).
+- Git: synced to Abhinay-kal/Judicial-Transparency-Delay-Analytics-Platform (main)
+
 ## 2026-12-27 15:45 | Antigravity | Add cold-start retry/status banner and Render keep-alive workflow
 - Changed: frontend/components/api.ts, frontend/components/landing/LandingPage.tsx, frontend/app/hub/page.tsx, frontend/components/hub/OverviewView.tsx, .github/workflows/keep-alive.yml
 - Why: Render Free cold starts (30-50s) caused /hub to show empty skeletons on initial load without retry or status feedback.

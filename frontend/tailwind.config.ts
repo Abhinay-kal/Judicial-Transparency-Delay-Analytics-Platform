@@ -6,11 +6,11 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#111318",
-        clay: "#0f62fe",
-        wheat: "#ffffff",
-        ocean: "#0f62fe",
-        mint: "#16a34a",
+        ink: "#0B1320",
+        clay: "#1E3A8A",
+        wheat: "#FFFFFF",
+        ocean: "#1E3A8A",
+        mint: "#15803D",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -33,7 +33,7 @@ export default {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "-apple-system", "sans-serif"],
-        display: ["var(--font-sans)", "system-ui", "-apple-system", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
         body: ["var(--font-sans)", "system-ui", "-apple-system", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },

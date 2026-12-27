@@ -240,7 +240,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={() => onSelectSection("heatmap")}
-              className="btn-press inline-flex items-center gap-1 text-xs font-medium text-ocean hover:underline"
+              className="btn-press inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
             >
               Heatmap <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -270,7 +270,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={() => onSelectSection("search")}
-              className="btn-press inline-flex items-center gap-1 text-xs font-medium text-ocean hover:underline"
+              className="btn-press inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
             >
               Search all <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -288,7 +288,7 @@ export function OverviewView({
                 <Link
                   key={c.id}
                   href={`/cases/${c.id}`}
-                  className="flex items-center justify-between gap-3 py-2.5 text-sm transition-colors hover:text-ocean"
+                  className="flex items-center justify-between gap-3 py-2.5 text-sm transition-colors hover:text-primary"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-mono text-xs font-medium text-foreground">
@@ -350,7 +350,7 @@ export function OverviewView({
             const Icon = item.icon;
             const inner = (
               <>
-                <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-muted/60 text-ocean">
+                <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-muted/60 text-primary">
                   <Icon className="h-4 w-4" />
                 </div>
                 <p className="text-sm font-semibold text-foreground">{item.title}</p>
@@ -365,7 +365,7 @@ export function OverviewView({
                 <Link
                   key={item.key}
                   href={item.href}
-                  className="card btn-press hover-lift block text-left hover:border-ocean/40"
+                  className="card btn-press hover-lift block text-left hover:border-primary/40"
                 >
                   {inner}
                 </Link>
@@ -377,7 +377,7 @@ export function OverviewView({
                 key={item.key}
                 type="button"
                 onClick={() => onSelectSection(item.key)}
-                className="card btn-press hover-lift block w-full text-left hover:border-ocean/40"
+                className="card btn-press hover-lift block w-full text-left hover:border-primary/40"
               >
                 {inner}
               </button>

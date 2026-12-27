@@ -534,7 +534,7 @@ function UnifiedHubInner() {
 
       <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-ocean">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-primary">
             Public Accountability Ledger
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -560,7 +560,7 @@ function UnifiedHubInner() {
       {/* Section Filter Bar */}
       <nav
         aria-label="Hub sections"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1"
+        className="flex flex-wrap items-center gap-1.5 pb-1"
       >
         {SECTIONS.map((item) => {
           const active = section === item.key;

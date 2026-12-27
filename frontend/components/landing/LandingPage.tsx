@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   ArrowRight,
   BarChart3,
   Database,
@@ -65,8 +64,8 @@ export function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-ocean text-white">
-              <Activity className="h-4 w-4" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <Scale className="h-4 w-4" />
             </span>
             <span className="text-sm font-semibold tracking-tight text-foreground">
               Pendency.in
@@ -104,16 +103,15 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* Screen 1: Hero + Live Product UI Frame */}
+        {/* Screen 1: Hero + Live Cause-List Docket Ledger */}
         <section className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col justify-center px-6 py-16">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-6">
-              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-medium text-muted-foreground">
-                <Scale className="h-3.5 w-3.5 text-ocean" />
-                Public Judiciary Ledger · India
+              <p className="font-mono text-[11px] font-medium uppercase tracking-widest text-primary">
+                India Public Judiciary Ledger · Live Record
               </p>
 
-              <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+              <h1 className="font-display text-4xl font-medium tracking-[-0.02em] text-foreground sm:text-5xl sm:leading-[1.1]">
                 Track court case delays across Indian tribunals and high courts.
               </h1>
 
@@ -126,7 +124,7 @@ export function LandingPage() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/hub"
-                  className="btn-press inline-flex items-center gap-2 rounded-lg bg-ocean px-5 py-2.5 text-sm font-medium text-white hover:bg-ocean/90"
+                  className="btn-press inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
                 >
                   Open Operations Hub <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -161,23 +159,28 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Live HTML App Frame */}
+            {/* Live Cause-List Docket Ledger */}
             <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
-                <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-border" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-border" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-border" />
+              <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_8px_24px_-8px_rgba(11,19,32,0.08)]">
+                <div className="h-0.5 w-full bg-primary" />
+                <div className="flex items-center justify-between border-b border-border bg-muted/40 px-5 py-3">
+                  <div className="flex items-center gap-2">
+                    <Scale className="h-3.5 w-3.5 text-primary" />
+                    <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-foreground">
+                      Cause-List Docket Ledger
+                    </span>
                   </div>
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    pendency.in/hub · live feed
-                  </span>
+                  <Link
+                    href="/hub"
+                    className="font-mono text-[11px] font-medium text-primary hover:underline"
+                  >
+                    Live Feed &rarr;
+                  </Link>
                 </div>
 
-                <div className="divide-y divide-border p-4">
-                  <div className="flex items-center justify-between pb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <span>Recent Ingested Cases</span>
+                <div className="divide-y divide-border px-5 py-2">
+                  <div className="flex items-center justify-between py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span>Case Number / Court</span>
                     <span className="font-mono">Status</span>
                   </div>
 
@@ -186,7 +189,7 @@ export function LandingPage() {
                       <Link
                         key={item.id}
                         href={`/cases/${item.id}`}
-                        className="flex items-center justify-between gap-3 py-3 text-sm transition-colors hover:text-ocean"
+                        className="flex items-center justify-between gap-3 py-3 text-sm transition-colors hover:text-primary"
                       >
                         <div className="min-w-0">
                           <p className="truncate font-mono text-xs font-medium text-foreground">
@@ -197,7 +200,7 @@ export function LandingPage() {
                             {item.filing_year ? ` · ${item.filing_year}` : ""}
                           </p>
                         </div>
-                        <span className="shrink-0 rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium capitalize text-foreground">
+                        <span className="shrink-0 rounded-md border border-amber-500/20 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium capitalize text-amber-800 dark:text-amber-300">
                           {item.status}
                         </span>
                       </Link>
@@ -217,10 +220,10 @@ export function LandingPage() {
         <section className="border-y border-border bg-card/50 py-20">
           <div className="mx-auto max-w-6xl px-6">
             <div className="max-w-2xl space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-ocean">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-primary">
                 Data Acquisition Pipeline
               </p>
-              <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              <h2 className="font-display text-2xl font-medium tracking-[-0.015em] text-foreground sm:text-3xl">
                 From official court cause lists to verified public metrics.
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -231,7 +234,7 @@ export function LandingPage() {
 
             <div className="mt-10 grid gap-4 md:grid-cols-3">
               <div className="card hover-lift">
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted text-ocean">
+                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted text-primary">
                   <Globe className="h-4 w-4" />
                 </div>
                 <p className="font-mono text-xs text-muted-foreground">01 / SOURCES</p>
@@ -245,7 +248,7 @@ export function LandingPage() {
               </div>
 
               <div className="card hover-lift">
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted text-ocean">
+                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted text-primary">
                   <FileCheck2 className="h-4 w-4" />
                 </div>
                 <p className="font-mono text-xs text-muted-foreground">02 / VALIDATION</p>
@@ -259,7 +262,7 @@ export function LandingPage() {
               </div>
 
               <div className="card hover-lift">
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted text-ocean">
+                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted text-primary">
                   <Server className="h-4 w-4" />
                 </div>
                 <p className="font-mono text-xs text-muted-foreground">03 / LEDGER</p>
@@ -279,40 +282,40 @@ export function LandingPage() {
         <section className="mx-auto max-w-6xl px-6 py-20">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-ocean">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-primary">
                 Platform Workspaces
               </p>
-              <h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              <h2 className="font-display mt-1 text-2xl font-medium tracking-[-0.015em] text-foreground sm:text-3xl">
                 Built for verification, not speculation.
               </h2>
             </div>
             <Link
               href="/hub"
-              className="btn-press inline-flex items-center gap-1.5 text-xs font-medium text-ocean hover:underline"
+              className="btn-press inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
             >
               Explore all tools <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <Link href="/analytics" className="card btn-press hover-lift block hover:border-ocean/40">
-              <BarChart3 className="mb-3 h-5 w-5 text-ocean" />
+            <Link href="/analytics" className="card btn-press hover-lift block hover:border-primary/40">
+              <BarChart3 className="mb-3 h-5 w-5 text-primary" />
               <h3 className="text-base font-semibold text-foreground">Delay Analytics</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 Compare pending ratios, disposal trends, and court-level bottlenecks.
               </p>
             </Link>
 
-            <Link href="/open-data" className="card btn-press hover-lift block hover:border-ocean/40">
-              <Database className="mb-3 h-5 w-5 text-ocean" />
+            <Link href="/open-data" className="card btn-press hover-lift block hover:border-primary/40">
+              <Database className="mb-3 h-5 w-5 text-primary" />
               <h3 className="text-base font-semibold text-foreground">Open Data Catalog</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 Download anonymized CSV/JSON exports and inspect dataset schemas.
               </p>
             </Link>
 
-            <Link href="/corrections" className="card btn-press hover-lift block hover:border-ocean/40">
-              <Layers className="mb-3 h-5 w-5 text-ocean" />
+            <Link href="/corrections" className="card btn-press hover-lift block hover:border-primary/40">
+              <Layers className="mb-3 h-5 w-5 text-primary" />
               <h3 className="text-base font-semibold text-foreground">Public Corrections</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 Submit evidence-backed data corrections and track moderation status.
