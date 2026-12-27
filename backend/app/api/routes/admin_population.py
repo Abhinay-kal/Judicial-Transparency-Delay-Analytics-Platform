@@ -20,6 +20,7 @@ from app.ingestion.models import (
 )
 from app.tasks.population import (
     execute_inline_population_run,
+    expire_stale_population_runs,
     prepare_inline_population_run,
     start_population_run,
 )
@@ -41,6 +42,8 @@ def trigger_population_run(
 ) -> dict:
     if not is_admin_actor(request.admin_id):
         raise HTTPException(status_code=422, detail="admin_id is required")
+
+    expire_stale_population_runs(db)
 
     active = (
         db.query(PopulationRun)

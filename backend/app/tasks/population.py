@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import logging
-from datetime import datetime, timezone
+import threading
 from uuid import uuid4
 
 from app.celery_app import celery_app
@@ -105,9 +107,48 @@ def _execute_source_run(
         "ingestion_run_id": run_result.run_id,
         "ingestion_status": run_result.status,
     }
-    source_run.status = POPULATION_SUCCESS if source_run.records_failed == 0 else POPULATION_PARTIAL
+    if run_result.status == "FAILED" or (run_result.error_summary and source_run.records_processed == 0):
+        source_run.status = POPULATION_FAILED
+    elif source_run.records_failed > 0 or run_result.status == "PARTIAL":
+        source_run.status = POPULATION_PARTIAL
+    else:
+        source_run.status = POPULATION_SUCCESS
     source_run.finished_at = _utcnow()
-    _aggregate_population_run(db, run)
+
+
+def expire_stale_population_runs(db, max_age_minutes: int = 15) -> int:
+    """Mark stale QUEUED/RUNNING population runs as FAILED so they don't block future triggers."""
+    cutoff = _utcnow() - timedelta(minutes=max_age_minutes)
+    stale_runs = (
+        db.query(PopulationRun)
+        .filter(
+            PopulationRun.status.in_([POPULATION_QUEUED, POPULATION_RUNNING]),
+            PopulationRun.started_at < cutoff,
+        )
+        .all()
+    )
+    if not stale_runs:
+        return 0
+    now = _utcnow()
+    for run in stale_runs:
+        stale_sources = (
+            db.query(PopulationSourceRun)
+            .filter(
+                PopulationSourceRun.population_run_id == run.id,
+                PopulationSourceRun.status.in_([POPULATION_QUEUED, POPULATION_RUNNING]),
+            )
+            .all()
+        )
+        for sr in stale_sources:
+            sr.status = POPULATION_FAILED
+            sr.error_summary = sr.error_summary or "Timed out before completion"
+            sr.finished_at = now
+        _aggregate_population_run(db, run)
+        if run.status in (POPULATION_QUEUED, POPULATION_RUNNING):
+            run.status = POPULATION_FAILED
+            run.finished_at = now
+    db.commit()
+    return len(stale_runs)
 
 
 def prepare_inline_population_run(
@@ -156,15 +197,18 @@ def prepare_inline_population_run(
 
 
 def execute_inline_population_run(run_db_id: int, source_pairs: list[tuple[int, int]]) -> None:
-    """Run all queued sources in-process when Celery/Redis is unavailable."""
-    for source_run_id, source_id in source_pairs:
+    """Run all queued sources in-process using a bounded thread pool."""
+    aggregate_lock = threading.Lock()
+
+    def _run_one(pair: tuple[int, int]) -> None:
+        source_run_id, source_id = pair
         db = SessionLocal()
         try:
             source = db.get(IngestionSource, source_id)
             source_run = db.get(PopulationSourceRun, source_run_id)
             run = db.get(PopulationRun, run_db_id)
             if source is None or source_run is None or run is None:
-                continue
+                return
             _execute_source_run(db, run, source_run, source)
             db.commit()
         except Exception as exc:
@@ -173,18 +217,28 @@ def execute_inline_population_run(run_db_id: int, source_pairs: list[tuple[int, 
             recovery_db = SessionLocal()
             try:
                 source_run = recovery_db.get(PopulationSourceRun, source_run_id)
-                run = recovery_db.get(PopulationRun, run_db_id)
                 if source_run is not None:
                     source_run.status = POPULATION_FAILED
                     source_run.error_summary = str(exc)
                     source_run.finished_at = _utcnow()
-                if run is not None:
-                    _aggregate_population_run(recovery_db, run)
                 recovery_db.commit()
             finally:
                 recovery_db.close()
         finally:
             db.close()
+
+        with aggregate_lock:
+            agg_db = SessionLocal()
+            try:
+                run = agg_db.get(PopulationRun, run_db_id)
+                if run is not None:
+                    _aggregate_population_run(agg_db, run)
+                    agg_db.commit()
+            finally:
+                agg_db.close()
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        list(executor.map(_run_one, source_pairs))
 
 
 @celery_app.task(
@@ -319,9 +373,48 @@ def _execute_source_run(
         "ingestion_run_id": run_result.run_id,
         "ingestion_status": run_result.status,
     }
-    source_run.status = POPULATION_SUCCESS if source_run.records_failed == 0 else POPULATION_PARTIAL
+    if run_result.status == "FAILED" or (run_result.error_summary and source_run.records_processed == 0):
+        source_run.status = POPULATION_FAILED
+    elif source_run.records_failed > 0 or run_result.status == "PARTIAL":
+        source_run.status = POPULATION_PARTIAL
+    else:
+        source_run.status = POPULATION_SUCCESS
     source_run.finished_at = _utcnow()
-    _aggregate_population_run(db, run)
+
+
+def expire_stale_population_runs(db, max_age_minutes: int = 15) -> int:
+    """Mark stale QUEUED/RUNNING population runs as FAILED so they don't block future triggers."""
+    cutoff = _utcnow() - timedelta(minutes=max_age_minutes)
+    stale_runs = (
+        db.query(PopulationRun)
+        .filter(
+            PopulationRun.status.in_([POPULATION_QUEUED, POPULATION_RUNNING]),
+            PopulationRun.started_at < cutoff,
+        )
+        .all()
+    )
+    if not stale_runs:
+        return 0
+    now = _utcnow()
+    for run in stale_runs:
+        stale_sources = (
+            db.query(PopulationSourceRun)
+            .filter(
+                PopulationSourceRun.population_run_id == run.id,
+                PopulationSourceRun.status.in_([POPULATION_QUEUED, POPULATION_RUNNING]),
+            )
+            .all()
+        )
+        for sr in stale_sources:
+            sr.status = POPULATION_FAILED
+            sr.error_summary = sr.error_summary or "Timed out before completion"
+            sr.finished_at = now
+        _aggregate_population_run(db, run)
+        if run.status in (POPULATION_QUEUED, POPULATION_RUNNING):
+            run.status = POPULATION_FAILED
+            run.finished_at = now
+    db.commit()
+    return len(stale_runs)
 
 
 def prepare_inline_population_run(
@@ -370,15 +463,18 @@ def prepare_inline_population_run(
 
 
 def execute_inline_population_run(run_db_id: int, source_pairs: list[tuple[int, int]]) -> None:
-    """Run all queued sources in-process when Celery/Redis is unavailable."""
-    for source_run_id, source_id in source_pairs:
+    """Run all queued sources in-process using a bounded thread pool."""
+    aggregate_lock = threading.Lock()
+
+    def _run_one(pair: tuple[int, int]) -> None:
+        source_run_id, source_id = pair
         db = SessionLocal()
         try:
             source = db.get(IngestionSource, source_id)
             source_run = db.get(PopulationSourceRun, source_run_id)
             run = db.get(PopulationRun, run_db_id)
             if source is None or source_run is None or run is None:
-                continue
+                return
             _execute_source_run(db, run, source_run, source)
             db.commit()
         except Exception as exc:
@@ -387,18 +483,28 @@ def execute_inline_population_run(run_db_id: int, source_pairs: list[tuple[int, 
             recovery_db = SessionLocal()
             try:
                 source_run = recovery_db.get(PopulationSourceRun, source_run_id)
-                run = recovery_db.get(PopulationRun, run_db_id)
                 if source_run is not None:
                     source_run.status = POPULATION_FAILED
                     source_run.error_summary = str(exc)
                     source_run.finished_at = _utcnow()
-                if run is not None:
-                    _aggregate_population_run(recovery_db, run)
                 recovery_db.commit()
             finally:
                 recovery_db.close()
         finally:
             db.close()
+
+        with aggregate_lock:
+            agg_db = SessionLocal()
+            try:
+                run = agg_db.get(PopulationRun, run_db_id)
+                if run is not None:
+                    _aggregate_population_run(agg_db, run)
+                    agg_db.commit()
+            finally:
+                agg_db.close()
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        list(executor.map(_run_one, source_pairs))
 
 
 @celery_app.task(

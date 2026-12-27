@@ -1,3 +1,11 @@
+## 2026-12-27 17:05 | Antigravity | Fix population FAILED status mapping, .gov.in SSL fallback, and parallel sweep
+- Changed: backend/app/tasks/population.py, backend/app/api/routes/admin_population.py, backend/app/ingestion/pipeline.py
+- Why: Failed fetches were marked SUCCESS, 5 Indian High Courts failed SSL CA verification, and 30s sequential timeouts stalled before tribunal_itat/tribunal_cat.
+- Verify: `py_compile`, `pytest` (44 passed), and `_execute_source_run` FAILED status check passed; pushed to main for Render auto-deploy.
+- Undo: Revert the 3 backend files.
+- Risks/unknown: Geo-blocked portals (e.g., bombayhighcourt.nic.in) still time out from Render's US IP, now failing fast in 8s.
+- Git: synced to Abhinay-kal/Judicial-Transparency-Delay-Analytics-Platform (main)
+
 ## 2026-12-27 16:28 | Antigravity | Add inline BackgroundTasks fallback for /admin/population without Redis
 - Changed: backend/app/tasks/population.py, backend/app/api/routes/admin_population.py, frontend/app/admin/population/page.tsx
 - Why: Render Free runs with SKIP_REDIS_WAIT=1 and no Redis/Celery worker, causing POST /admin/population/runs/trigger to fail with HTTP 500.

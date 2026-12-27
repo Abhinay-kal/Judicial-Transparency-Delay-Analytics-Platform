@@ -33,9 +33,11 @@ import logging
 import socket
 import time
 import uuid
+import warnings
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 import cloudscraper
 import requests
@@ -84,6 +86,30 @@ logger = logging.getLogger(__name__)
 _RUNNING = "RUNNING"
 
 _PERMANENT_HTTP_STATUSES = frozenset({401, 403, 404, 410})
+
+_RATE_LIMIT_LUA = """
+local current = redis.call('GET', KEYS[1])
+if current and tonumber(current) >= tonumber(ARGV[1]) then
+    return 0
+end
+local next_val = redis.call('INCR', KEYS[1])
+if next_val == 1 then
+    redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))
+end
+return 1
+"""
+_RATE_LIMIT_REDIS_CLIENTS: dict[str, object] = {}
+
+
+def _get_rate_limit_redis(redis_url: str):
+    """Return a cached Redis client for rate limiting."""
+    import redis
+
+    client = _RATE_LIMIT_REDIS_CLIENTS.get(redis_url)
+    if client is None:
+        client = redis.Redis.from_url(redis_url, decode_responses=True)
+        _RATE_LIMIT_REDIS_CLIENTS[redis_url] = client
+    return client
 
 
 class RetryableFetchError(RuntimeError):
@@ -195,6 +221,12 @@ class ResilientIngestionPipeline:
                 status_code=str(http_status or 0),
             ).inc()
             self._record_latency(source.source_name, t0)
+            if not should_retry:
+                INGEST_RUN_TOTAL.labels(
+                    source_name=source.source_name, status=RUN_FAILED
+                ).inc()
+                new_health = update_source_health(source, run, self._s)
+                record_health_gauge(source.source_name, new_health)
             self._finalise(source, run)
             if should_retry:
                 raise RetryableFetchError(source.source_name, run.error_summary, http_status)
@@ -302,31 +334,42 @@ class ResilientIngestionPipeline:
         """Global Redis-based token bucket to prevent DDoS bans from courts."""
         import redis
         from app.core.config import get_settings
+
         settings = get_settings()
         limit = settings.ingestion_rate_limit_per_minute
         if limit <= 0:
             return
-            
+
         try:
-            r = redis.Redis.from_url(settings.redis_cache_url, decode_responses=True)
+            r = _get_rate_limit_redis(settings.redis_cache_url)
             key = f"rate_limit:{source_name}"
-
-            while True:
-                current = r.get(key)
-                if current and int(current) >= limit:
-                    # Limit reached, sleep a bit and retry
-                    time.sleep(1)
-                    continue
-
-                # Use a pipeline to increment and set expiry atomically
-                pipe = r.pipeline()
-                pipe.incr(key)
-                if not current:
-                    pipe.expire(key, 60)
-                pipe.execute()
-                break
+            for _ in range(5):
+                allowed = r.eval(_RATE_LIMIT_LUA, 1, key, limit, 60)
+                if allowed:
+                    return
+                time.sleep(1)
         except redis.exceptions.RedisError as exc:
-            logger.warning("Redis rate-limiter unavailable for '%s', proceeding without distributed lock: %s", source_name, exc)
+            logger.warning(
+                "Redis rate-limiter unavailable for '%s', proceeding without distributed lock: %s",
+                source_name,
+                exc,
+            )
+
+    def _read_bounded_content(self, resp: requests.Response, url: str) -> bytes:
+        """Read response body up to ingest_max_raw_payload_mb to prevent OOM."""
+        max_bytes = max(1, self._s.ingest_max_raw_payload_mb) * 1024 * 1024
+        chunks: list[bytes] = []
+        total = 0
+        for chunk in resp.iter_content(chunk_size=65536):
+            if not chunk:
+                continue
+            total += len(chunk)
+            if total > max_bytes:
+                raise requests.RequestException(
+                    f"Response from {url} exceeded {self._s.ingest_max_raw_payload_mb} MB limit"
+                )
+            chunks.append(chunk)
+        return b"".join(chunks)
 
     def _fetch_with_retries(
         self,
@@ -354,35 +397,68 @@ class ResilientIngestionPipeline:
                 )
                 time.sleep(delay)
 
-            url = urls[min(cur_attempt, len(urls) - 1)]
-            self._wait_for_rate_limit(source.source_name)
-            try:
-                resp = self._http.get(url, timeout=30)
-                last_status = resp.status_code
-                if resp.status_code < 400:
-                    return resp.content, resp.status_code, False
+            # Try base_url and all mirror_urls within this attempt before giving up/retrying.
+            urls_to_try = urls if not allow_blocking_retry else (urls[min(cur_attempt, len(urls) - 1)],)
+            all_permanent = True
 
-                run.error_summary = f"HTTP {resp.status_code} from {url}"
-                if resp.status_code in _PERMANENT_HTTP_STATUSES:
-                    logger.warning(
-                        "Source '%s' returned HTTP %d, failing fast.",
-                        source.source_name,
-                        resp.status_code,
-                    )
-                    return None, last_status, False
+            for url in urls_to_try:
+                self._wait_for_rate_limit(source.source_name)
+                try:
+                    with self._http.get(url, timeout=(8, 20), stream=True) as resp:
+                        last_status = resp.status_code
+                        if resp.status_code < 400:
+                            return self._read_bounded_content(resp, url), resp.status_code, False
 
-            except requests.RequestException as exc:
-                last_status = 0
-                run.error_summary = f"Fetch error: {exc}"
-                logger.warning("Source '%s' fetch error: %s", source.source_name, exc)
-                has_untried_mirror = cur_attempt + 1 < len(urls)
-                if _is_permanent_fetch_error(exc) and not has_untried_mirror:
-                    logger.warning(
-                        "Source '%s' hit permanent DNS/SSL error, failing fast.",
-                        source.source_name,
-                    )
-                    return None, last_status, False
+                    run.error_summary = f"HTTP {resp.status_code} from {url}"
+                    if resp.status_code in _PERMANENT_HTTP_STATUSES:
+                        logger.warning(
+                            "Source '%s' returned HTTP %d from %s.",
+                            source.source_name,
+                            resp.status_code,
+                            url,
+                        )
+                    else:
+                        all_permanent = False
 
+                except requests.exceptions.SSLError as ssl_exc:
+                    host = (urlparse(url).hostname or "").lower()
+                    if host.endswith((".gov.in", ".nic.in")):
+                        logger.warning(
+                            "Source '%s' SSL verification failed for %s; retrying with verify=False",
+                            source.source_name,
+                            url,
+                        )
+                        try:
+                            with warnings.catch_warnings():
+                                warnings.simplefilter("ignore")
+                                with self._http.get(url, timeout=(8, 20), stream=True, verify=False) as resp:
+                                    last_status = resp.status_code
+                                    if resp.status_code < 400:
+                                        return self._read_bounded_content(resp, url), resp.status_code, False
+                            run.error_summary = f"HTTP {resp.status_code} from {url}"
+                            if resp.status_code not in _PERMANENT_HTTP_STATUSES:
+                                all_permanent = False
+                            continue
+                        except requests.RequestException as fallback_exc:
+                            last_status = 0
+                            run.error_summary = f"Fetch error: {fallback_exc}"
+                            logger.warning("Source '%s' fetch error (%s): %s", source.source_name, url, fallback_exc)
+                            if not _is_permanent_fetch_error(fallback_exc):
+                                all_permanent = False
+                            continue
+                    last_status = 0
+                    run.error_summary = f"Fetch error: {ssl_exc}"
+                    logger.warning("Source '%s' SSL error (%s): %s", source.source_name, url, ssl_exc)
+
+                except requests.RequestException as exc:
+                    last_status = 0
+                    run.error_summary = f"Fetch error: {exc}"
+                    logger.warning("Source '%s' fetch error (%s): %s", source.source_name, url, exc)
+                    if not _is_permanent_fetch_error(exc):
+                        all_permanent = False
+
+            if all_permanent:
+                return None, last_status, False
             if not allow_blocking_retry:
                 return None, last_status, cur_attempt < max_attempts
 
@@ -612,7 +688,7 @@ class ResilientIngestionPipeline:
             else:
                 logger.exception("Bulk upsert failed for source '%s': %s", source.source_name, exc)
 
-            return 0, failed + len(normalized_records)
+            return 0, failed + len(deduped_records)
 
     @staticmethod
     def _compute_confidence(
@@ -658,17 +734,12 @@ class ResilientIngestionPipeline:
         "ecourts_services": ECourtsScraper,
         "supreme_court_causelist": SupremeCourtCauseListScraper,
     }
-    _SCRAPER_REGISTRY.update(INDIA_SOURCE_SCRAPERS)
-
-    # Collision detection: identify any duplicate keys
-    registry_keys = list(_SCRAPER_REGISTRY.keys())
-    unique_keys = set(registry_keys)
-    if len(registry_keys) != len(unique_keys):
-        duplicates = [key for key in unique_keys if registry_keys.count(key) > 1]
+    overlap = set(_SCRAPER_REGISTRY).intersection(INDIA_SOURCE_SCRAPERS)
+    if overlap:
         raise RuntimeError(
-            f"Duplicate source names detected in scraper registry: {duplicates}. "
-            f"Total entries: {len(registry_keys)}, unique: {len(unique_keys)}"
+            f"Duplicate source names detected in scraper registry: {sorted(overlap)}"
         )
+    _SCRAPER_REGISTRY.update(INDIA_SOURCE_SCRAPERS)
 
     @classmethod
     def register_scraper(cls, source_name: str, scraper_cls: type) -> None:
