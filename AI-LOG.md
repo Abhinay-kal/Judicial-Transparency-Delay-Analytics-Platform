@@ -1,3 +1,11 @@
+## 2026-12-28 22:16 | Antigravity | Add India Sources Health Map (/admin/sources-map) with click-to-copy errors
+- Changed: backend/app/api/routes/admin_data_overview.py, frontend/public/india-states.json, frontend/lib/courtCoordinates.ts, frontend/components/admin/IndiaSourcesMap.tsx, frontend/components/IndiaHeatmap.tsx, frontend/app/admin/sources-map/page.tsx, frontend/components/AppShell.tsx, frontend/app/admin/population/page.tsx
+- Why: Visualize all 33 court/tribunal sources on an India map with status pins, new-tab source links, and hover-to-inspect / click-to-copy error popovers.
+- Verify: `TestClient` `/admin/data-overview/sources-map` (`HTTP 200`, 33 sources), `docker compose up --build -d --no-deps frontend` passed, browser verified `/admin/sources-map` at `1440x900` & `390x844` (light & dark) with 0 errors and 0 overflow.
+- Undo: Remove `sources-map` files and revert `admin_data_overview.py`, `AppShell.tsx`, `IndiaHeatmap.tsx`, `population/page.tsx`.
+- Risks/unknown: Local `/india-states.json` simplifies polygons to ~436KB for fast client rendering.
+- Git: synced to Abhinay-kal/Judicial-Transparency-Delay-Analytics-Platform (main)
+
 ## 2026-12-27 18:48 | Antigravity | Use plain requests.get for .gov.in/.nic.in verify=False SSL fallback
 - Changed: backend/app/ingestion/pipeline.py
 - Why: cloudscraper's SSLContext enables check_hostname=True, raising ValueError when verify=False is passed.

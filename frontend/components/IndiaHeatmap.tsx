@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { ComposableMap, Geographies, Geography } from "react-simple-maps";
 import { scaleLinear } from "d3-scale";
 
-const INDIA_TOPO_JSON = "https://raw.githubusercontent.com/udit-001/india-maps-data/master/topojson/india/india-states.json";
+const INDIA_TOPO_JSON = "/india-states.json";
 
 // For coloring
 const colorScale = scaleLinear<string>()

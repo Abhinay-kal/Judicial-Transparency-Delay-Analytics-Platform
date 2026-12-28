@@ -168,8 +168,69 @@ def get_latest_run_details(db: Annotated[Session, Depends(get_db)]) -> dict:
                 "status": sr.status,
                 "records_processed": sr.records_processed,
                 "records_failed": sr.records_failed,
-                "error": sr.error_message or None,
+                "error": getattr(sr, "error_summary", None) or getattr(sr, "error_message", None),
             }
             for sr in sorted(source_runs, key=lambda x: x.id)
         ],
+    }
+
+
+@router.get("/sources-map")
+def get_sources_map(db: Annotated[Session, Depends(get_db)]) -> dict:
+    """Return all ingestion sources with URLs, health, and latest run errors for map visualization."""
+    sources = (
+        db.query(IngestionSource)
+        .order_by(IngestionSource.priority.asc(), IngestionSource.id.asc())
+        .all()
+    )
+
+    latest_run = (
+        db.query(PopulationRun)
+        .order_by(PopulationRun.started_at.desc())
+        .first()
+    )
+
+    run_by_source_id: dict[int, PopulationSourceRun] = {}
+    if latest_run is not None:
+        source_runs = (
+            db.query(PopulationSourceRun)
+            .filter(PopulationSourceRun.population_run_id == latest_run.id)
+            .all()
+        )
+        run_by_source_id = {sr.source_id: sr for sr in source_runs}
+
+    items = []
+    for src in sources:
+        sr = run_by_source_id.get(src.id)
+        error_text = (sr.error_summary if sr and sr.error_summary else None) or src.last_error
+        items.append(
+            {
+                "id": src.id,
+                "source_name": src.source_name,
+                "source_type": src.source_type,
+                "base_url": src.base_url,
+                "is_active": src.is_active,
+                "health_status": src.health_status,
+                "last_http_status": src.last_http_status,
+                "consecutive_failures": src.consecutive_failures,
+                "last_success_at": src.last_success_at.isoformat() if src.last_success_at else None,
+                "last_attempt_at": src.last_attempt_at.isoformat() if src.last_attempt_at else None,
+                "run_status": sr.status if sr else None,
+                "records_processed": sr.records_processed if sr else 0,
+                "records_failed": sr.records_failed if sr else 0,
+                "error_summary": error_text,
+            }
+        )
+
+    return {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "latest_run": {
+            "run_id": latest_run.run_id,
+            "status": latest_run.status,
+            "started_at": latest_run.started_at.isoformat() if latest_run.started_at else None,
+            "finished_at": latest_run.finished_at.isoformat() if latest_run.finished_at else None,
+        }
+        if latest_run
+        else None,
+        "sources": items,
     }

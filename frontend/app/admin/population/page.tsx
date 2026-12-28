@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { API_BASE } from "@/components/api";
 
 type PopulationRunItem = {
@@ -135,9 +136,17 @@ export default function AdminPopulationPage() {
 
   return (
     <div className="route-shell space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Admin Population Runs</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Start full-source data population and monitor source-level progress.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Admin Population Runs</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Start full-source data population and monitor source-level progress.</p>
+        </div>
+        <Link
+          href="/admin/sources-map"
+          className="btn-press rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted"
+        >
+          View Sources Map &rarr;
+        </Link>
       </div>
 
       <section className="rounded-xl border border-border bg-card text-card-foreground p-4 text-sm">

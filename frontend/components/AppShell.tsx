@@ -11,6 +11,7 @@ import {
   FileEdit,
   LayoutDashboard,
   Map as MapIcon,
+  MapPin,
   Menu,
   Search,
   ServerCog,
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { href: "/open-data", label: "Open Data", icon: Database },
   { href: "/corrections", label: "Data Correction", icon: FileEdit },
   { href: "/admin/population", label: "Ingestion Runs", icon: ServerCog },
+  { href: "/admin/sources-map", label: "Sources Map", icon: MapPin },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
