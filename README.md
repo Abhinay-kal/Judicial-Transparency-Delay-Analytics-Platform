@@ -2,7 +2,7 @@
 
 > *"Justice delayed is justice denied. This project is a voluntary, community-driven effort to bring transparency and accountability to the Indian judicial system."*
 
-A public accountability platform built as a **voluntary initiative** for the citizens of India. I developed this project to showcase my engineering skills to recruiters while contributing to a cause I deeply care about. This platform tracks court timelines, adjournments, delay patterns, disposal rates, and potential public-official involvement in Indian court cases. My goal was to leverage my technical abilities—spanning from data engineering and machine learning to full-stack development—to build something impactful for my country.
+A public accountability platform built as a **voluntary initiative** for the citizens of India. It tracks court timelines, adjournments, delay patterns, disposal rates, and potential public-official involvement in Indian court cases. I built it because court delays affect a lot of people, and the public data about them is scattered and hard to read.
 
 ---
 
@@ -10,13 +10,13 @@ A public accountability platform built as a **voluntary initiative** for the cit
 
 As a citizen deeply invested in the progress of India, I realized that one of the biggest hurdles to equitable justice is the opacity of court delays. This platform was born out of a desire to volunteer my software engineering skills for a cause greater than myself. By scraping, normalizing, and analyzing public judicial data, this project aims to provide researchers, journalists, and citizens with the insights they need to advocate for a more accountable judicial system. It's my small way of giving back to the community and working towards a better India.
 
-**For Recruiters:** This repository demonstrates my capability to architect and deliver complex, end-to-end data-intensive applications. You'll find evidence of clean system design, production-grade ingestion pipelines, machine learning integration, and robust backend engineering. We have used `graphify` to map out the system architecture and provide visual insights into the codebase and relationships.
+**For contributors:** The code covers scheduled ingestion from court websites, a PostgreSQL data model, a Celery job pipeline, delay analytics and a Next.js frontend. The architecture diagrams below are a good place to start.
 
 ---
 
 ## System Architecture & Insights (Generated via Graphify)
 
-To help recruiters and contributors quickly understand the architecture of this platform, I have mapped the codebase using [Graphify](https://github.com/safishamsi/graphify). This provides a complete knowledge graph of the system. 
+To help contributors quickly understand the architecture of this platform, I have mapped the codebase using [Graphify](https://github.com/safishamsi/graphify). This provides a complete knowledge graph of the system.
 
 ### 🗺️ Core Architecture Diagram
 Here is the central case management domain diagram showing the relationships between courts, judges, cases, and delay analytics features.
