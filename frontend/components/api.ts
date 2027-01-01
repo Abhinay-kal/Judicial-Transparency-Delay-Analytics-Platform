@@ -16,7 +16,11 @@ export async function getJSON<T>(path: string): Promise<T> {
  */
 export async function fetchJSONWithRetry<T>(
   url: string,
-  { retries = 2, timeoutMs = 20000 }: { retries?: number; timeoutMs?: number } = {}
+  {
+    retries = 2,
+    timeoutMs = 20000,
+    headers,
+  }: { retries?: number; timeoutMs?: number; headers?: HeadersInit } = {}
 ): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -26,6 +30,7 @@ export async function fetchJSONWithRetry<T>(
       const response = await fetch(url, {
         cache: "no-store",
         signal: controller.signal,
+        headers,
       });
       clearTimeout(timer);
       if (!response.ok) {
@@ -41,4 +46,38 @@ export async function fetchJSONWithRetry<T>(
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Failed to reach backend API");
+}
+
+const ADMIN_KEY_STORAGE = "pendency_admin_key";
+
+export function getStoredAdminKey(): string {
+  if (typeof window === "undefined") return "";
+  return window.sessionStorage.getItem(ADMIN_KEY_STORAGE) ?? "";
+}
+
+export async function adminFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const buildHeaders = (key: string) => {
+    const headers = new Headers(init.headers);
+    if (key) {
+      headers.set("X-Admin-Key", key);
+    }
+    return headers;
+  };
+
+  let key = getStoredAdminKey();
+  let response = await fetch(url, { ...init, headers: buildHeaders(key) });
+
+  if (response.status === 401 && typeof window !== "undefined") {
+    const entered = window.prompt("Enter Admin API Key:");
+    if (entered && entered.trim()) {
+      key = entered.trim();
+      window.sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+      response = await fetch(url, { ...init, headers: buildHeaders(key) });
+      if (response.status === 401) {
+        window.sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+      }
+    }
+  }
+
+  return response;
 }

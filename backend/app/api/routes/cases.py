@@ -8,6 +8,11 @@ from sqlalchemy.orm import Session
 from app.core.cache import get_or_set_json, get_or_set_json_meta, invalidate_for_event
 from app.db.session import get_db
 from app.evidence.hearings import build_hearing_evidence_bundle
+from app.explanations.context import (
+    ExplanationContext,
+    build_explanation_context,
+    build_explanation_contexts_bulk,
+)
 from app.explanations.generator import generate_case_summary
 from app.impact.narratives import generate_and_store_case_impact, generate_case_impact
 from app.core.config import get_settings
@@ -37,7 +42,11 @@ router = APIRouter(prefix="/cases")
 settings = get_settings()
 
 
-def _serialize_case(case: Case, db: Session) -> dict:
+def _serialize_case(
+    case: Case,
+    db: Session,
+    ctx: ExplanationContext | None = None,
+) -> dict:
     payload = CaseOut.model_validate(case).model_dump()
     source_fields = case.source_fields or {}
     labels = [str(source_fields.get("defamation_label") or settings.defamation_default_label)]
@@ -67,14 +76,15 @@ def _serialize_case(case: Case, db: Session) -> dict:
         payload["public_note"] = rendered_note
     payload["moderation_render_meta"] = render_meta
 
-    summary = generate_case_summary(db, case).to_dict()
+    resolved_ctx = ctx if ctx is not None else build_explanation_context(db, case)
+    summary = generate_case_summary(db, case, ctx=resolved_ctx).to_dict()
     payload["plain_summary"] = summary
     payload["plain_summary_short"] = case.plain_summary_short or summary["short_summary"]
     payload["plain_summary_detailed"] = case.plain_summary_detailed or summary["detailed_summary"]
     payload["summary_confidence"] = case.summary_confidence or summary["summary_confidence"]
     payload["last_summary_update"] = case.last_summary_update
 
-    impact = generate_case_impact(db, case).to_dict()
+    impact = generate_case_impact(db, case, ctx=resolved_ctx).to_dict()
     payload["impact_content"] = impact
     payload["impact_headline"] = case.impact_headline or impact["headline"]
     payload["impact_summary"] = case.impact_summary or impact["executive_summary"]
@@ -265,10 +275,11 @@ def list_cases(
         court_ids = sorted({item.court_id for item in items if item.court_id is not None})
         adjournment_rate_map = _compute_adjournment_rates_for_cases(db, case_ids)
         snapshot_map = _get_snapshot_map(db, court_ids)
+        context_map = build_explanation_contexts_bulk(db, items)
 
         serialized_items: list[dict] = []
         for item in items:
-            payload = _serialize_case(item, db)
+            payload = _serialize_case(item, db, ctx=context_map.get(item.id))
             case_adjournment_rate = float(adjournment_rate_map.get(item.id, 0.0))
             snapshot = snapshot_map.get(item.court_id)
 
@@ -335,8 +346,9 @@ def list_dormant_cases(
 
     query = query.order_by(Case.dormancy_score.desc().nullslast(), Case.id.asc())
     items, total = paginate(query, page, page_size)
+    context_map = build_explanation_contexts_bulk(db, items)
     return {
-        "items": [_serialize_case(item, db) for item in items],
+        "items": [_serialize_case(item, db, ctx=context_map.get(item.id)) for item in items],
         "total": total,
         "page": page,
         "page_size": page_size,

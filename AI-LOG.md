@@ -1,3 +1,43 @@
+## 2027-01-01 22:31 | Antigravity | Rebuild backend/.venv311 (Python 3.11.15) and verify auth + ingestion tests
+- Changed: backend/.venv311 (local env only)
+- Why: Restore local pytest/TestClient matching render.yaml Python 3.11 runtime before deploying F1-F9.
+- Verify: `backend/.venv311/bin/pytest -q tests/test_ingestion.py app/tests/test_ingestion_integration_minimal.py` PASSED (44 passed, 6 warnings); FastAPI TestClient auth + config assertions PASSED (503 missing key, 401 wrong/missing key, 200 valid X-Admin-Key/Bearer, /health 200, app_debug=False, pool 5/5).
+- Undo: Delete `backend/.venv311/`.
+- Risks/unknown: Full DB-backed test suite for `build_explanation_contexts_bulk` was not run against Postgres yet.
+- Git: plain folder: daily backup
+
+## 2027-01-01 19:27 | Antigravity | Clean stray root scripts and archive .git-original-backup
+- Changed: scripts/archive/{check_db,check_migrations,fix_api_base,restore_migrations,trigger_population,validate_duplicate_fix}.py, removed scratch.py, moved .git-original-backup to ~/Desktop/Projects/.archive/judiciary_accountibility-git-original-backup
+- Why: Declutter repo root for recruiter/portfolio readiness; none of the 7 scripts were referenced in Makefile, docker-compose, workflows, README, or backend/scripts.
+- Verify: `ls` confirmed no `.py` files remain at root and all 6 scripts are in `scripts/archive/`.
+- Undo: Move the 6 scripts back to root, restore `.git-original-backup/` from `~/Desktop/Projects/.archive/`, and recover `scratch.py` from daily backup if needed.
+- Risks/unknown: Low; `.git-original-backup/` is preserved outside the repo.
+- Git: plain folder: daily backup
+
+## 2027-01-01 19:25 | Antigravity | Hardening & config cleanup (F5-F9)
+- Changed: backend/bootstrap.sh, backend/app/ingestion/pipeline.py, backend/app/core/config.py, frontend/next.config.ts, frontend/app/hub/page.tsx
+- Why: Replace verify=False SSL fallback with bundled court CA certs, skip dead Redis rate-limit calls when SKIP_REDIS_WAIT=1, add proxy headers for rate limiting, add baseline Next.js security headers, default app_debug=False, remove judge_atribution_batch_size typo, and reuse API_BASE.
+- Verify: `sh -n backend/bootstrap.sh` and `python3 -m py_compile` PASSED; frontend build/tsc and live Render/Vercel header checks NOT VERIFIED yet (pending deploy).
+- Undo: Revert the 5 listed files.
+- Risks/unknown: Any court portal whose cert is missing from backend/certs/*.crt will now fail cleanly with an SSL error instead of falling back to verify=False.
+- Git: plain folder: daily backup
+
+## 2027-01-01 19:24 | Antigravity | Fix /api/v1/cases N+1 query storm and right-size DB pool (F2 + F3)
+- Changed: backend/app/explanations/context.py, backend/app/explanations/generator.py, backend/app/impact/narratives.py, backend/app/api/routes/cases.py, backend/app/core/config.py, backend/app/db/session.py, render.yaml
+- Why: list_cases called build_explanation_context twice per case (up to 16 SQL queries/case -> 15.7s for page_size=5 on Neon); SQLAlchemy pool was hardcoded to 50/100.
+- Verify: `python3 -m py_compile` PASSED on all 6 files; runtime pytest/live latency benchmark NOT VERIFIED yet (broken .venv312 interpreter; live API not yet deployed).
+- Undo: Revert the listed files to drop build_explanation_contexts_bulk and restore pool_size=50/max_overflow=100.
+- Risks/unknown: SurvivalCurve batch query fetches curves matching grouping_value IN (...); benchmark live /api/v1/cases after Render deploy.
+- Git: plain folder: daily backup
+
+## 2027-01-01 19:22 | Antigravity | Protect all /admin/* API routes and /metrics with ADMIN_API_KEY (F1 + F4)
+- Changed: backend/app/auth/feedback_auth.py, backend/app/core/config.py, backend/app/main.py, backend/app/api/routes/{admin_population,admin_data_overview,admin_corrections,admin_feedback,admin_judges,admin_hearings,admin_importance,queue_admin}.py, render.yaml, .env.example, frontend/components/api.ts, frontend/components/AdminCorrectionQueue.tsx, frontend/components/admin/IndiaSourcesMap.tsx, frontend/app/admin/{population,data-overview,feedback}/page.tsx
+- Why: All 8 admin routers and /metrics were publicly accessible with no real authentication (is_admin_actor only checked admin_id > 0).
+- Verify: `python3 -m py_compile` PASSED on all 11 backend files; runtime pytest/FastAPI TestClient BLOCKED/SKIPPED (broken .venv312 interpreter, no fastapi in system python3); frontend tsc NOT VERIFIED (hung earlier and cancelled).
+- Undo: Remove require_admin_auth/require_metrics_auth dependencies and revert adminFetch calls back to fetch.
+- Risks/unknown: Set ADMIN_API_KEY in Render dashboard before deploying, otherwise /admin/* and /metrics will fail closed (HTTP 503).
+- Git: plain folder: daily backup
+
 ## 2026-12-28 22:16 | Antigravity | Add India Sources Health Map (/admin/sources-map) with click-to-copy errors
 - Changed: backend/app/api/routes/admin_data_overview.py, frontend/public/india-states.json, frontend/lib/courtCoordinates.ts, frontend/components/admin/IndiaSourcesMap.tsx, frontend/components/IndiaHeatmap.tsx, frontend/app/admin/sources-map/page.tsx, frontend/components/AppShell.tsx, frontend/app/admin/population/page.tsx
 - Why: Visualize all 33 court/tribunal sources on an India map with status pins, new-tab source links, and hover-to-inspect / click-to-copy error popovers.

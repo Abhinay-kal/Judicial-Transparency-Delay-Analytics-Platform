@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from app.explanations.context import build_explanation_context
+from app.explanations.context import ExplanationContext, build_explanation_context
 from app.explanations.formatter import format_days_as_human
 from app.impact.audience import adapt_executive_summary, normalize_audience, policymaker_note
 from app.impact.calls_to_action import build_calls_to_action
@@ -51,8 +51,10 @@ def generate_case_impact(
     *,
     audience: str = "general_public",
     locale: str = "en",
+    ctx: ExplanationContext | None = None,
 ) -> ImpactOutput:
-    ctx = build_explanation_context(db, case)
+    resolved_ctx = ctx if ctx is not None else build_explanation_context(db, case)
+    ctx = resolved_ctx
     audience_slug = normalize_audience(audience)
 
     comparators = build_comparators(

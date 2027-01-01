@@ -6,12 +6,17 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.auth.feedback_auth import require_admin_auth
 from app.core.cache import invalidate_namespace
 from app.db.session import get_db
 from app.models import JudgeAssignment, JudgeAttributionAudit, JudgeRegistry
 from app.services.judge_resolution import suggest_registry_merges
 
-router = APIRouter(prefix="/admin/judges", tags=["admin-judges"])
+router = APIRouter(
+    prefix="/admin/judges",
+    tags=["admin-judges"],
+    dependencies=[Depends(require_admin_auth)],
+)
 
 
 @router.get("/review")

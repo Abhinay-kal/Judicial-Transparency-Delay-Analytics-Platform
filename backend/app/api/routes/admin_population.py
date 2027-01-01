@@ -10,7 +10,7 @@ from kombu.exceptions import KombuError
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.auth.feedback_auth import is_admin_actor
+from app.auth.feedback_auth import is_admin_actor, require_admin_auth
 from app.db.session import get_db
 from app.ingestion.models import (
     POPULATION_QUEUED,
@@ -25,7 +25,11 @@ from app.tasks.population import (
     start_population_run,
 )
 
-router = APIRouter(prefix="/admin/population", tags=["admin-population"])
+router = APIRouter(
+    prefix="/admin/population",
+    tags=["admin-population"],
+    dependencies=[Depends(require_admin_auth)],
+)
 
 
 class TriggerPopulationRequest(BaseModel):

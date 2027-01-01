@@ -60,6 +60,121 @@ def build_explanation_context(db: Session, case: Case) -> ExplanationContext:
     )
 
 
+def build_explanation_contexts_bulk(db: Session, cases: list[Case]) -> dict[int, ExplanationContext]:
+    """Batch-load baselines, survival curves, and flags for multiple cases in 3 queries."""
+    if not cases:
+        return {}
+
+    case_ids = [case.id for case in cases]
+    states = sorted({case.state for case in cases if case.state})
+    court_ids = sorted({str(case.court_id) for case in cases if case.court_id is not None})
+
+    # 1. Delay baselines for all states on the page
+    baselines_by_state: dict[str, list[DelayBaseline]] = {}
+    if states:
+        baseline_rows = (
+            db.query(DelayBaseline)
+            .filter(DelayBaseline.state.in_(states))
+            .order_by(DelayBaseline.computed_at.desc())
+            .all()
+        )
+        for row in baseline_rows:
+            baselines_by_state.setdefault(row.state, []).append(row)
+
+    # 2. Survival curves matching any grouping on the page
+    grouping_values = sorted(set(court_ids) | set(states) | {"unknown", "all"})
+    curves_map: dict[tuple[str, str, str | None], SurvivalCurve] = {}
+    curve_rows = (
+        db.query(SurvivalCurve)
+        .filter(SurvivalCurve.grouping_value.in_(grouping_values))
+        .all()
+    )
+    for curve in curve_rows:
+        curves_map[(curve.grouping_type, curve.grouping_value, curve.case_type)] = curve
+
+    # 3. Active flags for all cases on the page
+    flags_by_case: dict[int, list[str]] = {}
+    flag_rows = (
+        db.query(Flag)
+        .filter(Flag.case_id.in_(case_ids), Flag.is_deleted.is_(False), Flag.is_active.is_(True))
+        .order_by(Flag.score.desc().nullslast())
+        .all()
+    )
+    for flag in flag_rows:
+        flags_by_case.setdefault(flag.case_id, []).append(flag.flag_type)
+
+    contexts: dict[int, ExplanationContext] = {}
+    for case in cases:
+        case_type = case.case_type or "comparable"
+        duration_days = (
+            float(case.case_duration_days)
+            if case.case_duration_days is not None
+            else _duration_from_dates(case)
+        )
+
+        # Match _select_baseline precedence
+        state_rows = baselines_by_state.get(case.state, [])
+        baseline = None
+        for item in state_rows:
+            if item.case_type == case.case_type and item.baseline_level == (
+                case.baseline_level_used or item.baseline_level
+            ):
+                baseline = item
+                break
+        if baseline is None and state_rows:
+            baseline = state_rows[0]
+
+        # Match _survival_at_case_age precedence
+        norm_type = (case.case_type or "unknown").strip().lower() or "unknown"
+        selected_curve = None
+        for grouping_type, grouping_value, ctype in [
+            ("court_case_type", str(case.court_id), norm_type),
+            ("court", str(case.court_id), None),
+            ("state_case_type", case.state or "unknown", norm_type),
+            ("state", case.state or "unknown", None),
+            ("national", "all", norm_type),
+            ("national", "all", None),
+        ]:
+            selected_curve = curves_map.get((grouping_type, grouping_value, ctype))
+            if selected_curve is not None:
+                break
+
+        survival_probability = (
+            _evaluate_survival_curve(selected_curve, duration_days or 0.0)
+            if selected_curve is not None
+            else None
+        )
+
+        contexts[case.id] = ExplanationContext(
+            case_id=case.id,
+            case_type=case_type,
+            court_level=case.court_level or "court",
+            state=case.state,
+            is_pending=not bool(case.is_disposed),
+            duration_days=duration_days,
+            normalized_delay=float(case.normalized_delay) if case.normalized_delay is not None else None,
+            percentile=float(case.delay_percentile) if case.delay_percentile is not None else None,
+            survival_probability=survival_probability,
+            strategic_delay_score=float(case.importance_score) if case.importance_score is not None else None,
+            importance_score=float(case.importance_score) if case.importance_score is not None else None,
+            baseline_median_days=float(baseline.median_delay) if baseline else None,
+            anomaly_flags=flags_by_case.get(case.id, []),
+            baseline_confidence=float(case.baseline_confidence) if case.baseline_confidence is not None else None,
+            importance_confidence=float(case.importance_confidence) if case.importance_confidence is not None else None,
+        )
+
+    return contexts
+
+
+def _evaluate_survival_curve(selected: SurvivalCurve, age_days: float) -> float:
+    value = 1.0
+    for day, prob in zip(selected.time_points or [], selected.survival_probabilities or []):
+        if float(age_days) < float(day):
+            break
+        value = float(prob)
+    return max(0.0, min(1.0, value))
+
+
 def _duration_from_dates(case: Case) -> float | None:
     if case.filing_date is None:
         return None

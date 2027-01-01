@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
-import { API_BASE } from "@/components/api";
+import { API_BASE, adminFetch } from "@/components/api";
 
 type CorrectionItem = {
   id: number;
@@ -21,7 +21,7 @@ export function AdminCorrectionQueue() {
   const [adminId, setAdminId] = useState("1");
 
   async function load() {
-    const response = await fetch(`${API_BASE}/admin/corrections/pending`);
+    const response = await adminFetch(`${API_BASE}/admin/corrections/pending`);
     const payload = await response.json();
     setRows(payload.items || []);
   }
@@ -31,7 +31,7 @@ export function AdminCorrectionQueue() {
   }, []);
 
   async function review(id: number, status: "ACCEPTED" | "REJECTED" | "ESCALATED") {
-    await fetch(`${API_BASE}/admin/corrections/${id}/review`, {
+    await adminFetch(`${API_BASE}/admin/corrections/${id}/review`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

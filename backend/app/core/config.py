@@ -9,10 +9,13 @@ class Settings(BaseSettings):
     public_site_url: str = "https://pendency.in"
     cors_allowed_origins: str = "https://pendency.in,https://www.pendency.in,http://localhost:3000,http://localhost:3003"
     app_env: str = "development"
-    app_debug: bool = True
+    app_debug: bool = False
     api_prefix: str = "/api/v1"
+    admin_api_key: str = ""
 
     database_url: str = "postgresql+psycopg2://postgres:postgres@db:5432/justice_tracker"
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
     celery_broker_url: str = "redis://redis-broker:6379/0"
     celery_result_backend: str = "redis://redis-broker:6379/1"
     redis_cache_url: str = "redis://redis-cache:6380/0"
@@ -54,7 +57,6 @@ class Settings(BaseSettings):
     judge_match_similarity_threshold: float = 0.30
     enable_judge_ml_matcher: bool = False
     judge_provisional_retention_days: int = 365
-    judge_atribution_batch_size: int = 500
     judge_attribution_batch_size: int = 500
 
     delta_fetch_enabled: bool = True

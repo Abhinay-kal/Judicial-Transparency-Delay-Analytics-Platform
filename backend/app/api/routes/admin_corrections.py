@@ -4,9 +4,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.routes import corrections
+from app.auth.feedback_auth import require_admin_auth
 from app.db.session import get_db
 
-router = APIRouter(prefix="/admin/corrections", tags=["admin-corrections"])
+router = APIRouter(
+    prefix="/admin/corrections",
+    tags=["admin-corrections"],
+    dependencies=[Depends(require_admin_auth)],
+)
 
 
 @router.get("/pending")

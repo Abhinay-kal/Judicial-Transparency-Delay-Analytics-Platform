@@ -13,7 +13,7 @@ import {
   MinusCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { API_BASE, fetchJSONWithRetry } from "@/components/api";
+import { API_BASE, adminFetch } from "@/components/api";
 import { COURT_COORDINATES, formatSourceLabel } from "@/lib/courtCoordinates";
 
 const INDIA_TOPO_JSON = "/india-states.json";
@@ -105,9 +105,14 @@ export function IndiaSourcesMap() {
     setLoading(true);
     setError(null);
     try {
-      const payload = await fetchJSONWithRetry<SourcesMapResponse>(
-        `${API_BASE}/admin/data-overview/sources-map`
+      const response = await adminFetch(
+        `${API_BASE}/admin/data-overview/sources-map`,
+        { cache: "no-store" }
       );
+      if (!response.ok) {
+        throw new Error(`API request failed: ${response.status}`);
+      }
+      const payload = (await response.json()) as SourcesMapResponse;
       setData(payload);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load sources map");

@@ -1,12 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi import _rate_limit_exceeded_handler
 
 from app.api.router import api_router
+from app.auth.feedback_auth import require_metrics_auth
 from app.core.config import get_settings
 from app.core.constants import DISCLAIMER_TEXT
 from app.core.logging import setup_logging
@@ -75,7 +76,7 @@ def disclaimer() -> dict[str, str]:
     return {"disclaimer": DISCLAIMER_TEXT}
 
 
-@app.get("/metrics")
+@app.get("/metrics", dependencies=[Depends(require_metrics_auth)])
 def metrics(_: Request):
     """Prometheus metrics endpoint for monitoring integrations."""
 

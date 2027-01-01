@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { API_BASE } from "@/components/api";
+import { API_BASE, adminFetch } from "@/components/api";
 
 type PopulationRunItem = {
   run_id: string;
@@ -59,7 +59,7 @@ export default function AdminPopulationPage() {
   }
 
   const loadRuns = useCallback(async () => {
-    const response = await fetch(`${API_BASE}/admin/population/runs?limit=25&offset=0`);
+    const response = await adminFetch(`${API_BASE}/admin/population/runs?limit=25&offset=0`);
     const payload = await response.json().catch(() => ({ items: [] }));
     setRuns(payload.items || []);
 
@@ -69,7 +69,7 @@ export default function AdminPopulationPage() {
   }, [selectedRunId]);
 
   const loadRunDetail = useCallback(async (runId: string) => {
-    const response = await fetch(`${API_BASE}/admin/population/runs/${runId}`);
+    const response = await adminFetch(`${API_BASE}/admin/population/runs/${runId}`);
     const payload = await response.json().catch(() => null);
     if (!response.ok || !payload) {
       setMessage(payload?.detail || `Failed to load run ${runId}`);
@@ -83,7 +83,7 @@ export default function AdminPopulationPage() {
     setMessage("");
     setMessageType("info");
     try {
-      const response = await fetch(`${API_BASE}/admin/population/runs/trigger`, {
+      const response = await adminFetch(`${API_BASE}/admin/population/runs/trigger`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ admin_id: Number(adminId), reason }),

@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.auth.feedback_auth import require_admin_auth
 from app.core.cache import invalidate_namespace
 from app.core.config import get_settings
 from app.db.session import get_db
@@ -14,7 +15,11 @@ from datetime import datetime
 
 from app.models import Hearing, HearingOutcomeAudit, HearingOutcomeType, JudgeAssignment, JudgeAssignmentRole, JudgeAttributionAudit, JudgeRegistry
 
-router = APIRouter(prefix="/admin/hearings", tags=["admin-hearings"])
+router = APIRouter(
+    prefix="/admin/hearings",
+    tags=["admin-hearings"],
+    dependencies=[Depends(require_admin_auth)],
+)
 settings = get_settings()
 
 
