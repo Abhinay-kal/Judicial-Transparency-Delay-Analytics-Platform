@@ -785,6 +785,22 @@ cd backend && .venv/bin/python scripts/backfill_judge_attribution.py --dry-run -
 - Soft-delete strategy preserves historical records.
 - No hardcoded secrets; env-driven config.
 
+### Production Audit & Performance Hardening
+
+Verified live on `https://www.pendency.in` and `https://pendency-api.onrender.com`:
+
+- **Fail-closed admin & metrics auth:** All 8 `/api/v1/admin/*` routers and production `/metrics` require `ADMIN_API_KEY` (`X-Admin-Key` or `Authorization: Bearer`) checked via `hmac.compare_digest`. Missing key in `production` fails closed with HTTP `503`; missing/invalid key returns `401`.
+- **N+1 query elimination on `/api/v1/cases`:** Replaced per-case `build_explanation_context` calls (up to 16 SQL queries per case, called twice inside `_serialize_case`) with `build_explanation_contexts_bulk` (3 batched queries per page).
+- **Serverless DB pool sizing:** Replaced hardcoded `pool_size=50, max_overflow=100` with env-driven `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` (default `5`/`5` for Neon Free).
+- **Transport & proxy hardening:** Startup builds a CA bundle from `certifi` + `backend/certs/*.crt` (removed `verify=False` fallback for `.gov.in`/`.nic.in`), `uvicorn` runs with `--proxy-headers`, inline runs skip dead Redis rate-limit checks when `SKIP_REDIS_WAIT=1`, `app_debug` defaults to `False`, and Vercel serves `HSTS`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.
+
+| Metric | Before | After (live) |
+|---|---|---|
+| Anonymous `/api/v1/admin/*` & `/metrics` (7 routes) | `200 OK` | `401 Unauthorized` |
+| `GET /api/v1/cases?page_size=5` (cold cache miss) | `15.867s` | **`6.269s`** (−60.5% / 2.5× faster) |
+| `GET /api/v1/cases?page_size=5` (warm cache hit) | `0.301s` | `0.584s` |
+| `www.pendency.in` security headers | HSTS only | All 5 baseline headers |
+
 ## Resilient Ingestion Architecture
 
 Production-grade ingestion hardening is implemented under
