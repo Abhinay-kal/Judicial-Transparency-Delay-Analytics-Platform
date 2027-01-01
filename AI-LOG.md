@@ -1,3 +1,11 @@
+## 2027-01-02 | Claude Code | Fix baseline 502, RTI imports and database test safety
+- Changed: backend/app/db/population_cache.py, backend/app/rti/{validation,export}.py, backend/requirements.txt, backend/conftest.py (new), backend/tests (guard, phase 2, phase 4)
+- Why: /delay-detection/baseline returned 502 (missing cache table broke the transaction); database tests wrote to the configured database
+- Verify: full backend run with TEST_DATABASE_URL set (see backend/conftest.py): 333 passed, 26 failed, 1 error; before: 271, 52, 16
+- Undo: revert the pull request
+- Risks/unknown: population_baseline_cache table still does not exist, so the baseline lives in memory only; test_single_judge fails on a scoring question; other failures are outdated tests
+- Git: branch test/safe-backend-tests, pull request to main
+
 ## 2027-01-01 23:20 | Claude Code | Remove saved scraper pages
 - Changed: backend/backend/raw_data/ (992 files deleted), .gitignore
 - Why: scraper output was committed by mistake; it was most of the repo's files and size
