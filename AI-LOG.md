@@ -1,3 +1,11 @@
+## 2027-01-01 22:56 | Claude Code | Remove generated code graph
+- Changed: graphify-out/ (deleted), .gitignore, README.md (graph picture section and graph.html line)
+- Why: one 3.6 MB generated HTML file made GitHub label the repo HTML; the picture was unreadable
+- Verify: git grep finds no remaining links to the folder; app tests not run (no app code changed)
+- Undo: revert the pull request
+- Risks/unknown: old files stay in git history, so clone size does not shrink
+- Git: branch docs/remove-generated-graph, pull request to main
+
 ## 2027-01-01 22:31 | Antigravity | Rebuild backend/.venv311 (Python 3.11.15) and verify auth + ingestion tests
 - Changed: backend/.venv311 (local env only)
 - Why: Restore local pytest/TestClient matching render.yaml Python 3.11 runtime before deploying F1-F9.

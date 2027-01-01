@@ -23,3 +23,6 @@ backend/app/ml/artifacts/metadata.json
 
 # OS
 .DS_Store
+
+# Generated code graph (rebuild with graphify)
+graphify-out/
