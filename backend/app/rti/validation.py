@@ -6,7 +6,7 @@ Validates RTI requests for legal compliance, completeness,
 and adherence to RTI Act provisions and court guidelines.
 """
 
-from typing import Tuple, List, Optional
+from typing import Dict, List, Optional, Tuple
 from datetime import datetime
 import re
 from .templates import (

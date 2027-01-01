@@ -6,7 +6,7 @@ Exports RTI requests in various formats suitable for printing,
 digital submission, and official filing.
 """
 
-from typing import Optional, Tuple, BinaryIO, Dict
+from typing import BinaryIO, Dict, List, Optional, Tuple
 from datetime import datetime
 from io import BytesIO, StringIO
 import textwrap
