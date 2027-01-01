@@ -119,11 +119,13 @@ class PopulationCache:
             BaselineMetrics dataclass or None
         """
         try:
-            record = (
-                self.db.query(PopulationBaselineRecord)
-                .order_by(PopulationBaselineRecord.calculation_date.desc())
-                .first()
-            )
+            # A savepoint keeps a failed lookup from breaking the caller's transaction.
+            with self.db.begin_nested():
+                record = (
+                    self.db.query(PopulationBaselineRecord)
+                    .order_by(PopulationBaselineRecord.calculation_date.desc())
+                    .first()
+                )
 
             if record is None:
                 return None
