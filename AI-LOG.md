@@ -1,3 +1,11 @@
+## 2027-01-01 22:53 | Antigravity | Document verified production audit and latency benchmarks in README.md
+- Changed: README.md
+- Why: Capture live post-merge verification results (401 on 7 admin/metrics routes, 15.867s -> 6.269s cold /api/v1/cases latency, 5 Vercel security headers) for portfolio/recruiter clarity.
+- Verify: Live checks confirmed via `/usr/bin/curl` after PR #5 squash-merge into main.
+- Undo: Remove the "Production Audit & Performance Hardening" subsection from README.md.
+- Risks/unknown: None (docs only).
+- Git: plain folder: daily backup (PR #5 merged on GitHub: Abhinay-kal/Judicial-Transparency-Delay-Analytics-Platform)
+
 ## 2027-01-01 22:31 | Antigravity | Rebuild backend/.venv311 (Python 3.11.15) and verify auth + ingestion tests
 - Changed: backend/.venv311 (local env only)
 - Why: Restore local pytest/TestClient matching render.yaml Python 3.11 runtime before deploying F1-F9.
