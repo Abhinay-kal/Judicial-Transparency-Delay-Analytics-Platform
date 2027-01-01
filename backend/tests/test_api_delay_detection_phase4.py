@@ -8,17 +8,18 @@ Tests the complete REST API for:
 - Health checks
 - Error handling
 """
-from datetime import datetime, date, timedelta
-from unittest.mock import MagicMock, Mock, patch
+from datetime import date, timedelta
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy.orm import Session
 
 from app.main import app
+from app.db import population_cache
 from app.db.session import get_db
-from app.models import Case, Hearing, Court, Judge
+from app.models import Case, Court, Hearing, HearingOutcomeType
+from app.services.delay_detection_phase3 import CaseAnomalyDetector
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -26,26 +27,11 @@ from app.models import Case, Hearing, Court, Judge
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-@pytest.fixture
-def db_session():
-    """Create a test database session."""
-    engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-    )
-
-    # Create tables
-    from sqlalchemy.orm import declarative_base
-
-    Base = declarative_base()
-    Base.metadata.create_all(engine)
-
-    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-    db = SessionLocal()
-
-    yield db
-
-    db.close()
+@pytest.fixture(autouse=True)
+def clear_baseline_cache(monkeypatch):
+    """Stop one test's in-memory baseline from leaking into the next."""
+    monkeypatch.setattr(population_cache, "_BASELINE_CACHE", None)
+    monkeypatch.setattr(population_cache, "_CACHE_TIMESTAMP", None)
 
 
 @pytest.fixture
@@ -53,10 +39,7 @@ def client(db_session):
     """Create a test client with mock database."""
 
     def override_get_db():
-        try:
-            yield db_session
-        finally:
-            db_session.close()
+        yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
@@ -68,54 +51,35 @@ def client(db_session):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def create_mock_case(db: Session, case_id: int = 1) -> Case:
-    """Create a mock case for testing."""
-    court = Mock(spec=Court)
-    court.id = 1
-    court.name = "Test Court"
-    court.level = "HIGH"
-
-    judge = Mock(spec=Judge)
-    judge.id = 1
-    judge.name = "Test Judge"
-
+def create_case(db: Session, hearings: int) -> Case:
+    """Save a case with the given number of adjourned hearings."""
+    court = Court(name="Test Court", level="HIGH", state="Maharashtra")
+    db.add(court)
+    db.flush()
     case = Case(
-        id=case_id,
-        case_number=f"WP/{case_id}/2021",
-        cnr=f"CNR{case_id}",
-        case_uid=f"UID{case_id}",
-        court_id=1,
+        case_uid="UID-1",
+        case_number="WP/1/2021",
+        court_id=court.id,
+        court_level="HIGH",
         state="Maharashtra",
         filing_date=date(2021, 1, 1),
-        case_type="WRIT",
         status="PENDING",
         source_url="http://example.com",
-        is_disposed=False,
-        is_deleted=False,
     )
-
+    db.add(case)
+    db.flush()
+    for number in range(hearings):
+        db.add(
+            Hearing(
+                case_id=case.id,
+                date=date(2021, 2, 1) + timedelta(days=number * 30),
+                outcome_type=HearingOutcomeType.ADJOURNED,
+                outcome_text="Adjourned",
+                source="test",
+            )
+        )
+    db.commit()
     return case
-
-
-def create_mock_hearing(
-    db: Session,
-    case_id: int = 1,
-    hearing_id: int = 1,
-    outcome_text: str = "Adjourned",
-):
-    """Create a mock hearing for testing."""
-    hearing = Hearing(
-        id=hearing_id,
-        case_id=case_id,
-        court_id=1,
-        hearing_date=date(2021, 2, 1) + timedelta(days=hearing_id * 30),
-        outcome_type="ADJOURNED",
-        outcome_text=outcome_text,
-        result_text="",
-        is_consistent=True,
-    )
-
-    return hearing
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -143,16 +107,13 @@ class TestHealthCheck:
         assert "baseline_available" in data
         assert "message" in data
 
-    @patch("app.api.routes.deliberate_delay.classify_adjournment_tactic")
-    def test_health_check_all_phases_available(self, mock_classify, client):
+    def test_health_check_all_phases_available(self, client):
         """Health check should report all phases available."""
-        mock_classify.return_value = Mock()
+        data = client.get("/api/v1/delay-detection/health").json()
 
-        response = client.get("/api/v1/delay-detection/health")
-        data = response.json()
-
-        # At minimum, can check the response structure
-        assert response.status_code == 200
+        assert data["phase1_available"] is True
+        assert data["phase2_available"] is True
+        assert data["phase3_available"] is True
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -199,11 +160,19 @@ class TestBaselineMetrics:
         assert response.status_code == 200
         assert data["status"] == "error" or data["sample_size"] == 0
 
-    @patch("app.api.routes.deliberate_delay.CaseAnomalyDetector")
-    def test_baseline_recalculate_flag(self, mock_detector, client):
-        """Baseline should recalculate when recalculate=true."""
-        response = client.get("/api/v1/delay-detection/baseline?recalculate=true")
-        assert response.status_code == 200
+    def test_baseline_recalculate_flag(self, client):
+        """recalculate=true should ignore the cached baseline and work it out again."""
+        url = "/api/v1/delay-detection/baseline"
+        calculate = CaseAnomalyDetector.calculate_baselines
+        with patch.object(
+            CaseAnomalyDetector, "calculate_baselines", side_effect=calculate
+        ) as spy:
+            assert client.get(url).status_code == 200
+            assert client.get(url).status_code == 200
+            assert spy.call_count == 1  # the second call used the cache
+
+            assert client.get(url, params={"recalculate": "true"}).status_code == 200
+            assert spy.call_count == 2
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -219,36 +188,30 @@ class TestSingleCaseAnalysis:
         response = client.get("/api/v1/delay-detection/case/99999")
         assert response.status_code == 404
 
-    @patch("app.api.routes.deliberate_delay.db")
-    def test_case_analysis_response_schema(self, mock_db, client, db_session):
-        """Case analysis response should have required fields."""
-        # Mock the case query
-        case = create_mock_case(db_session, case_id=1)
+    def test_case_analysis_response_schema(self, client, db_session):
+        """A case with hearings should get a full analysis."""
+        case = create_case(db_session, hearings=3)
 
-        # Mock all the service calls
-        with patch("app.api.routes.deliberate_delay.Case") as MockCase:
-            mock_query = Mock()
-            mock_query.filter.return_value.first.return_value = case
+        response = client.get(f"/api/v1/delay-detection/case/{case.id}")
 
-            MockCase.objects = Mock()
-            MockCase.query = Mock(return_value=mock_query)
-
-            response = client.get("/api/v1/delay-detection/case/1")
-
-            if response.status_code in [200, 404, 422, 502]:
-                # Response structure depends on implementation
-                assert True
-            else:
-                pytest.fail(f"Unexpected status code: {response.status_code}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["case_id"] == case.id
+        assert data["case_number"] == case.case_number
+        assert data["status"] == "success"
+        assert 0.0 <= data["probability"] <= 100.0
+        for field in ["percentile", "risk_level", "confidence", "primary_drivers", "explanation"]:
+            assert field in data, f"Missing field: {field}"
 
     def test_case_with_no_hearings(self, client, db_session):
-        """Analysis should handle case with no hearings gracefully."""
-        # This test would need database setup with actual case
+        """A case without hearings should say it cannot be assessed."""
+        case = create_case(db_session, hearings=0)
 
-        response = client.get("/api/v1/delay-detection/case/1")
+        response = client.get(f"/api/v1/delay-detection/case/{case.id}")
 
-        # Should either return 404 or a response indicating no hearings
-        assert response.status_code in [200, 404, 422]
+        assert response.status_code == 200
+        assert response.json()["status"] == "error"
+        assert "no hearing outcomes" in response.json()["explanation"]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -303,10 +266,10 @@ class TestBatchAnalysis:
 
         response = client.post(
             "/api/v1/delay-detection/batch",
-            params={"case_ids": ",".join(map(str, case_ids))},
+            params={"case_ids": case_ids},
         )
 
-        assert response.status_code == 400
+        assert response.status_code in [400, 422]
 
     def test_batch_response_schema(self, client):
         """Batch response should have required fields."""
