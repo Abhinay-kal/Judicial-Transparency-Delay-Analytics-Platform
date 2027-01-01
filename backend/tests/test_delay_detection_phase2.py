@@ -514,8 +514,8 @@ class TestBenchHuntingIndex:
 
         index = FeatureEngineer.compute_bench_hunting_index(case, db_session)
 
-        assert index.judge_change_count == 5  # Transitions: 1->2, 2->3, 3->4, 4->5 = 4 (but 0-based gives 5)
-        assert index.average_hearings_per_judge < 8 / 5  # Some judges have fewer hearings
+        assert index.judge_change_count == 4  # 1->2, 2->3, 3->4, 4->5
+        assert index.average_hearings_per_judge == 1.6  # 8 hearings across 5 judges
 
     def test_bench_hunting_strength(self, db_session: Session):
         """Test pattern strength calculation."""
@@ -564,32 +564,20 @@ class TestBenchHuntingIndex:
 
 # Fixtures
 
-@pytest.fixture(scope="function")
-def db_session():
-    """Provide a database session for tests."""
-    from app.db.session import SessionLocal
-
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
 @pytest.fixture(scope="function", autouse=True)
 def ensure_test_court(db_session: Session):
-    """Ensure test court exists without deleting existing records."""
-    from app.models import Court
+    """Add the court and judges that the test cases and hearings refer to."""
+    from app.models import Court, Judge
 
-    # Just ensure a court with id=1 exists (don't delete existing)
     existing_court = db_session.query(Court).filter_by(id=1).first()
     if not existing_court:
         court = Court(
             id=1,
-            court_name="Supreme Court",
-            court_level="Supreme Court",
+            name="Supreme Court",
+            level="Supreme Court",
             state="Delhi",
-            source="test",
         )
         db_session.add(court)
+        db_session.flush()
+        db_session.add_all(Judge(id=n, name=f"Judge {n}", court_id=1) for n in range(1, 6))
         db_session.commit()
