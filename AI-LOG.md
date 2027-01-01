@@ -1,3 +1,11 @@
+## 2027-01-01 23:20 | Claude Code | Remove saved scraper pages
+- Changed: backend/backend/raw_data/ (992 files deleted), .gitignore
+- Why: scraper output was committed by mistake; it was most of the repo's files and size
+- Verify: backend tests give the same result with and without the folder (271 passed, 52 failed, 16 errors, all failing before too)
+- Undo: revert the pull request
+- Risks/unknown: pulling this deletes the tracked copies in a local checkout; the files stay in git history
+- Git: branch refactor/remove-saved-pages, pull request to main
+
 ## 2027-01-01 22:56 | Claude Code | Remove generated code graph
 - Changed: graphify-out/ (deleted), .gitignore, README.md (graph picture section and graph.html line)
 - Why: one 3.6 MB generated HTML file made GitHub label the repo HTML; the picture was unreadable
