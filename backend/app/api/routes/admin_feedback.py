@@ -3,13 +3,17 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.auth.feedback_auth import is_admin_actor
+from app.auth.feedback_auth import is_admin_actor, require_admin_auth
 from app.core.monitoring import FEEDBACK_APPROVAL_SECONDS, FEEDBACK_MODERATION_ACTIONS_TOTAL, FEEDBACK_PENDING_QUEUE
 from app.db.session import get_db
 from app.models import CaseFeedback, FeedbackAuditAction, FeedbackVerificationMethod
 from app.services.feedback_service import FeedbackService
 
-router = APIRouter(prefix="/admin/feedback", tags=["admin-feedback"])
+router = APIRouter(
+    prefix="/admin/feedback",
+    tags=["admin-feedback"],
+    dependencies=[Depends(require_admin_auth)],
+)
 
 
 def _require_admin_id(body: dict) -> int:

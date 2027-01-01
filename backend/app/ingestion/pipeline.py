@@ -30,14 +30,13 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import socket
 import time
 import uuid
-import warnings
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlparse
 
 import cloudscraper
 import requests
@@ -332,6 +331,9 @@ class ResilientIngestionPipeline:
 
     def _wait_for_rate_limit(self, source_name: str) -> None:
         """Global Redis-based token bucket to prevent DDoS bans from courts."""
+        if os.getenv("SKIP_REDIS_WAIT", "").strip() == "1":
+            return
+
         import redis
         from app.core.config import get_settings
 
@@ -421,39 +423,8 @@ class ResilientIngestionPipeline:
                         all_permanent = False
 
                 except requests.exceptions.SSLError as ssl_exc:
-                    host = (urlparse(url).hostname or "").lower()
-                    if host.endswith((".gov.in", ".nic.in")):
-                        logger.warning(
-                            "Source '%s' SSL verification failed for %s; retrying with verify=False",
-                            source.source_name,
-                            url,
-                        )
-                        try:
-                            with warnings.catch_warnings():
-                                warnings.simplefilter("ignore")
-                                with requests.get(
-                                    url,
-                                    timeout=(8, 20),
-                                    stream=True,
-                                    verify=False,
-                                    headers=dict(self._http.headers),
-                                ) as resp:
-                                    last_status = resp.status_code
-                                    if resp.status_code < 400:
-                                        return self._read_bounded_content(resp, url), resp.status_code, False
-                            run.error_summary = f"HTTP {resp.status_code} from {url}"
-                            if resp.status_code not in _PERMANENT_HTTP_STATUSES:
-                                all_permanent = False
-                            continue
-                        except requests.RequestException as fallback_exc:
-                            last_status = 0
-                            run.error_summary = f"Fetch error: {fallback_exc}"
-                            logger.warning("Source '%s' fetch error (%s): %s", source.source_name, url, fallback_exc)
-                            if not _is_permanent_fetch_error(fallback_exc):
-                                all_permanent = False
-                            continue
                     last_status = 0
-                    run.error_summary = f"Fetch error: {ssl_exc}"
+                    run.error_summary = f"SSL verification failed: {ssl_exc}"
                     logger.warning("Source '%s' SSL error (%s): %s", source.source_name, url, ssl_exc)
 
                 except requests.RequestException as exc:

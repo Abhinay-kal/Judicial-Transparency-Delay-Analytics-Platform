@@ -128,9 +128,14 @@ def generate_explanation(ctx: ExplanationContext, locale: str = "en") -> Explana
     )
 
 
-def generate_case_summary(db: Session, case: Case, locale: str = "en") -> ExplanationResult:
-    ctx = build_explanation_context(db, case)
-    return generate_explanation(ctx, locale=locale)
+def generate_case_summary(
+    db: Session,
+    case: Case,
+    locale: str = "en",
+    ctx: ExplanationContext | None = None,
+) -> ExplanationResult:
+    resolved_ctx = ctx if ctx is not None else build_explanation_context(db, case)
+    return generate_explanation(resolved_ctx, locale=locale)
 
 
 def generate_and_store_case_summary(db: Session, case: Case, locale: str = "en") -> ExplanationResult:

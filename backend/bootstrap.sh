@@ -109,5 +109,36 @@ if [ "${BOOTSTRAP_ONLY:-0}" = "1" ]; then
   exit 0
 fi
 
+if [ -d "$APP_DIR/certs" ] && [ -z "${REQUESTS_CA_BUNDLE:-}" ]; then
+  CA_BUNDLE="/tmp/pendency-ca-bundle.pem"
+  python - "$APP_DIR/certs" "$CA_BUNDLE" <<'PY'
+import glob
+import os
+import sys
+
+certs_dir, out_path = sys.argv[1], sys.argv[2]
+crt_files = sorted(glob.glob(os.path.join(certs_dir, "*.crt")))
+if crt_files:
+    base = ""
+    try:
+        import certifi
+        with open(certifi.where(), "r", encoding="utf-8") as fh:
+            base = fh.read()
+    except Exception:
+        pass
+    parts = [base] if base else []
+    for crt in crt_files:
+        with open(crt, "r", encoding="utf-8") as fh:
+            parts.append(fh.read())
+    with open(out_path, "w", encoding="utf-8") as out:
+        out.write("\n".join(parts) + "\n")
+    print(f"[bootstrap] Built CA bundle with {len(crt_files)} court cert(s)")
+PY
+  if [ -f "$CA_BUNDLE" ]; then
+    export REQUESTS_CA_BUNDLE="$CA_BUNDLE"
+    export SSL_CERT_FILE="$CA_BUNDLE"
+  fi
+fi
+
 log "Starting backend API"
-exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --proxy-headers --forwarded-allow-ips='*'

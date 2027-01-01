@@ -2,15 +2,20 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.auth.feedback_auth import require_admin_auth
 from app.celery_app import celery_app
 from app.queue import QUEUE_NAMES
 from app.queue.monitoring import QueueMonitor, collect_queue_status
 from app.queue.workers import pipeline_signature, worker_profiles
 
-router = APIRouter(prefix="/admin/queues", tags=["admin-queues"])
+router = APIRouter(
+    prefix="/admin/queues",
+    tags=["admin-queues"],
+    dependencies=[Depends(require_admin_auth)],
+)
 
 
 class TriggerTaskRequest(BaseModel):

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RefreshCw, Activity, FileText, Gavel, Scale, HeartPulse, Database } from "lucide-react";
-import { API_BASE } from "@/components/api";
+import { API_BASE, adminFetch } from "@/components/api";
 
 type DashboardData = {
   timestamp: string;
@@ -88,7 +88,7 @@ export default function AdminDataOverviewPage() {
 
   async function loadDashboard() {
     try {
-      const response = await fetch(`${API_BASE}/admin/data-overview/dashboard`);
+      const response = await adminFetch(`${API_BASE}/admin/data-overview/dashboard`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const payload = await response.json();
       setData(payload);

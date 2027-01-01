@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.auth.feedback_auth import require_admin_auth
 from app.db.session import get_db
 from app.ingestion.models import (
     POPULATION_QUEUED,
@@ -21,7 +22,11 @@ from app.ingestion.models import (
 )
 from app.models import Case, Hearing, Judge
 
-router = APIRouter(prefix="/admin/data-overview", tags=["admin-data-overview"])
+router = APIRouter(
+    prefix="/admin/data-overview",
+    tags=["admin-data-overview"],
+    dependencies=[Depends(require_admin_auth)],
+)
 
 
 @router.get("/dashboard")

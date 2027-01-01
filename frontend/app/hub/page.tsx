@@ -124,8 +124,7 @@ type PopulationSourceItem = {
 };
 type PopulationRunDetail = { run: PopulationRunItem; sources: PopulationSourceItem[] };
 
-const PUBLIC_API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
-const BACKEND_DOCS_URL = `${PUBLIC_API_BASE.replace(/\/api\/v1\/?$/, "")}/docs`;
+const BACKEND_DOCS_URL = `${API_BASE.replace(/\/api\/v1\/?$/, "")}/docs`;
 const ACTIVE_STATUSES = new Set(["QUEUED", "RUNNING"]);
 
 const SECTIONS: Array<{ key: HubSectionKey; label: string }> = [

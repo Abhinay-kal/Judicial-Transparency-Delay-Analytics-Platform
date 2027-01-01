@@ -5,12 +5,17 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth.feedback_auth import require_admin_auth
 from app.core.cache import invalidate_namespace
 from app.db.session import get_db
 from app.models import Case
 from app.services.importance import CaseImportanceScorer
 
-router = APIRouter(prefix="/admin/importance", tags=["admin-importance"])
+router = APIRouter(
+    prefix="/admin/importance",
+    tags=["admin-importance"],
+    dependencies=[Depends(require_admin_auth)],
+)
 
 
 @router.get("/config")

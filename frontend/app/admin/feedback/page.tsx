@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_BASE } from "@/components/api";
+import { API_BASE, adminFetch } from "@/components/api";
 
 type PendingItem = {
   id: string;
@@ -21,7 +21,7 @@ export default function AdminFeedbackPage() {
   const [message, setMessage] = useState("");
 
   async function load() {
-    const response = await fetch(`${API_BASE}/admin/feedback/pending`);
+    const response = await adminFetch(`${API_BASE}/admin/feedback/pending`);
     const payload = await response.json();
     setRows(payload.items || []);
   }
@@ -51,7 +51,7 @@ export default function AdminFeedbackPage() {
       body.reason = "Escalated for legal review";
     }
 
-    const response = await fetch(`${API_BASE}/admin/feedback/${id}/${action}`, {
+    const response = await adminFetch(`${API_BASE}/admin/feedback/${id}/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
